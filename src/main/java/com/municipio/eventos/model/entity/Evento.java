@@ -6,7 +6,6 @@ import com.municipio.eventos.model.enums.RolPersona;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Objects;
 
 public abstract class Evento {
     private final Long id;
@@ -22,8 +21,8 @@ public abstract class Evento {
                      Integer duracionEstimadaMinutos, Boolean requiereInscripcion,
                      Integer cupoMaximo) {
         this.id = id;
-        this.nombre = nombre;
-        this.fechaInicio = fechaInicio;
+        setNombre(nombre);
+        setFechaInicio(fechaInicio);
         setDuracionEstimadaMinutos(duracionEstimadaMinutos);
         setRequiereInscripcion(requiereInscripcion);
         actualizarCupoMaximo(cupoMaximo);
@@ -37,7 +36,10 @@ public abstract class Evento {
         return nombre;
     }
 
-    public void setNombre(String nombre) {
+    public final void setNombre(String nombre) {
+        if (nombre == null || nombre.isBlank()) {
+            throw new IllegalArgumentException("El nombre del evento es obligatorio");
+        }
         this.nombre = nombre;
     }
 
@@ -45,7 +47,10 @@ public abstract class Evento {
         return fechaInicio;
     }
 
-    public void setFechaInicio(LocalDateTime fechaInicio) {
+    public final void setFechaInicio(LocalDateTime fechaInicio) {
+        if (fechaInicio == null) {
+            throw new IllegalArgumentException("La fecha de inicio es obligatoria");
+        }
         this.fechaInicio = fechaInicio;
     }
 
@@ -65,8 +70,10 @@ public abstract class Evento {
     }
 
     public final void setRequiereInscripcion(Boolean requiereInscripcion) {
-        this.requiereInscripcion = Objects.requireNonNull(requiereInscripcion,
-                "Debe indicarse si el evento requiere inscripción");
+        if (requiereInscripcion == null) {
+            throw new IllegalArgumentException("Debe indicarse si el evento requiere inscripción");
+        }
+        this.requiereInscripcion = requiereInscripcion;
     }
 
     public Integer getCupoMaximo() {
@@ -101,19 +108,7 @@ public abstract class Evento {
             return false;
         }
 
-        String dni = persona.getDni();
-        if (dni == null || dni.isBlank()) {
-            return false;
-        }
-        for (ParticipacionEvento participacion : participaciones) {
-            if (participacion.getRol() == RolPersona.PARTICIPANTE
-                    && dni.equals(participacion.getPersona().getDni())) {
-                return false;
-            }
-        }
-
-        registrarParticipacion(persona, RolPersona.PARTICIPANTE);
-        return true;
+        return registrarParticipacion(persona, RolPersona.PARTICIPANTE);
     }
 
     public Boolean asociarPersona(Persona persona, RolPersona rol) {
@@ -124,16 +119,25 @@ public abstract class Evento {
             return false;
         }
 
-        registrarParticipacion(persona, rol);
+        return registrarParticipacion(persona, rol);
+    }
+
+    private boolean registrarParticipacion(Persona persona, RolPersona rol) {
+        for (ParticipacionEvento participacion : participaciones) {
+            if (participacion.getRol() == rol
+                    && persona.getDni().equals(participacion.getPersona().getDni())) {
+                return false;
+            }
+        }
+        participaciones.add(new ParticipacionEvento(null, rol, LocalDateTime.now(), persona, this));
         return true;
     }
 
-    private void registrarParticipacion(Persona persona, RolPersona rol) {
-        participaciones.add(new ParticipacionEvento(null, rol, LocalDateTime.now(), persona, this));
-    }
-
     public void cambiarEstado(EstadoEvento nuevoEstado) {
-        estado = Objects.requireNonNull(nuevoEstado, "El nuevo estado es obligatorio");
+        if (nuevoEstado == null) {
+            throw new IllegalArgumentException("El nuevo estado es obligatorio");
+        }
+        estado = nuevoEstado;
     }
 
     public Boolean tieneCupoDisponible() {

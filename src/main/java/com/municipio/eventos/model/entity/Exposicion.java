@@ -3,7 +3,6 @@ package com.municipio.eventos.model.entity;
 import com.municipio.eventos.model.enums.TipoArte;
 
 import java.time.LocalDateTime;
-import java.util.Objects;
 
 public class Exposicion extends Evento {
     private TipoArte tipoArte;
@@ -20,6 +19,9 @@ public class Exposicion extends Evento {
     }
 
     public final void setTipoArte(TipoArte tipoArte) {
-        this.tipoArte = Objects.requireNonNull(tipoArte, "El tipo de arte es obligatorio");
+        if (tipoArte == null) {
+            throw new IllegalArgumentException("El tipo de arte es obligatorio");
+        }
+        this.tipoArte = tipoArte;
     }
 }

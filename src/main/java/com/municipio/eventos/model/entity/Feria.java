@@ -3,7 +3,6 @@ package com.municipio.eventos.model.entity;
 import com.municipio.eventos.model.enums.TipoEspacio;
 
 import java.time.LocalDateTime;
-import java.util.Objects;
 
 public class Feria extends Evento {
     private Integer cantidadStands;
@@ -33,6 +32,9 @@ public class Feria extends Evento {
     }
 
     public final void setTipoEspacio(TipoEspacio tipoEspacio) {
-        this.tipoEspacio = Objects.requireNonNull(tipoEspacio, "El tipo de espacio es obligatorio");
+        if (tipoEspacio == null) {
+            throw new IllegalArgumentException("El tipo de espacio es obligatorio");
+        }
+        this.tipoEspacio = tipoEspacio;
     }
 }

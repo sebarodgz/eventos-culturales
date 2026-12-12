@@ -5,7 +5,6 @@ import com.municipio.eventos.model.enums.TipoEntrada;
 
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Objects;
 
 public class Concierto extends Evento {
     private TipoEntrada tipoEntrada;
@@ -22,7 +21,10 @@ public class Concierto extends Evento {
     }
 
     public final void setTipoEntrada(TipoEntrada tipoEntrada) {
-        this.tipoEntrada = Objects.requireNonNull(tipoEntrada, "El tipo de entrada es obligatorio");
+        if (tipoEntrada == null) {
+            throw new IllegalArgumentException("El tipo de entrada es obligatorio");
+        }
+        this.tipoEntrada = tipoEntrada;
     }
 
     public List<Persona> obtenerArtistas() {

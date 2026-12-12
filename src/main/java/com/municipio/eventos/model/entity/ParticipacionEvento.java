@@ -3,7 +3,6 @@ package com.municipio.eventos.model.entity;
 import com.municipio.eventos.model.enums.RolPersona;
 
 import java.time.LocalDateTime;
-import java.util.Objects;
 
 public class ParticipacionEvento {
     private final Long id;
@@ -14,11 +13,23 @@ public class ParticipacionEvento {
 
     public ParticipacionEvento(Long id, RolPersona rol, LocalDateTime fechaRegistro,
                                Persona persona, Evento evento) {
+        if (rol == null) {
+            throw new IllegalArgumentException("El rol es obligatorio");
+        }
+        if (fechaRegistro == null) {
+            throw new IllegalArgumentException("La fecha de registro es obligatoria");
+        }
+        if (persona == null) {
+            throw new IllegalArgumentException("La persona es obligatoria");
+        }
+        if (evento == null) {
+            throw new IllegalArgumentException("El evento es obligatorio");
+        }
         this.id = id;
         this.rol = rol;
         this.fechaRegistro = fechaRegistro;
-        this.persona = Objects.requireNonNull(persona, "La persona es obligatoria");
-        this.evento = Objects.requireNonNull(evento, "El evento es obligatorio");
+        this.persona = persona;
+        this.evento = evento;
     }
 
     public Long getId() {

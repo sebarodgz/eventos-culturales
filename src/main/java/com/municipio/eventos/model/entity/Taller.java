@@ -3,7 +3,6 @@ package com.municipio.eventos.model.entity;
 import com.municipio.eventos.model.enums.Modalidad;
 
 import java.time.LocalDateTime;
-import java.util.Objects;
 
 public class Taller extends Evento {
     private Modalidad modalidad;
@@ -21,7 +20,10 @@ public class Taller extends Evento {
     }
 
     public final void setModalidad(Modalidad modalidad) {
-        this.modalidad = Objects.requireNonNull(modalidad, "La modalidad es obligatoria");
+        if (modalidad == null) {
+            throw new IllegalArgumentException("La modalidad es obligatoria");
+        }
+        this.modalidad = modalidad;
     }
 
     @Override
@@ -30,6 +32,9 @@ public class Taller extends Evento {
     }
 
     private static Integer exigirCupoMaximo(Integer cupoMaximo) {
-        return Objects.requireNonNull(cupoMaximo, "El cupo máximo del taller es obligatorio");
+        if (cupoMaximo == null) {
+            throw new IllegalArgumentException("El cupo máximo del taller es obligatorio");
+        }
+        return cupoMaximo;
     }
 }

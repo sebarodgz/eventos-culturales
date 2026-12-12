@@ -4,7 +4,6 @@ import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
-import java.util.Objects;
 
 public class CicloCine extends Evento {
     private Boolean tieneCharlaPosterior;
@@ -22,8 +21,10 @@ public class CicloCine extends Evento {
     }
 
     public final void setTieneCharlaPosterior(Boolean tieneCharlaPosterior) {
-        this.tieneCharlaPosterior = Objects.requireNonNull(tieneCharlaPosterior,
-                "Debe indicarse si hay una charla posterior");
+        if (tieneCharlaPosterior == null) {
+            throw new IllegalArgumentException("Debe indicarse si hay una charla posterior");
+        }
+        this.tieneCharlaPosterior = tieneCharlaPosterior;
     }
 
     public List<ProyeccionCine> getProyecciones() {

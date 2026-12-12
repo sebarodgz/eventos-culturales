@@ -1,7 +1,5 @@
 package com.municipio.eventos.model.entity;
 
-import java.util.Objects;
-
 public class ProyeccionCine {
     private final Integer orden;
     private final Pelicula pelicula;
@@ -11,7 +9,10 @@ public class ProyeccionCine {
             throw new IllegalArgumentException("El orden de proyección debe ser mayor que cero");
         }
         this.orden = orden;
-        this.pelicula = Objects.requireNonNull(pelicula, "La película es obligatoria");
+        if (pelicula == null) {
+            throw new IllegalArgumentException("La película es obligatoria");
+        }
+        this.pelicula = pelicula;
     }
 
     public Integer getOrden() {
