@@ -2,14 +2,46 @@ package com.municipio.eventos.model.entity;
 
 import com.municipio.eventos.model.enums.RolPersona;
 
+import jakarta.persistence.Access;
+import jakarta.persistence.AccessType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
+
 import java.time.LocalDateTime;
 
+@Entity
+@Table(name = "participaciones_evento", uniqueConstraints =
+    @UniqueConstraint(name = "uk_participacion_evento_persona_rol",
+            columnNames = {"evento_id", "persona_id", "rol"}))
+@Access(AccessType.FIELD)
 public class ParticipacionEvento {
-    private final Long id;
-    private final RolPersona rol;
-    private final LocalDateTime fechaRegistro;
-    private final Persona persona;
-    private final Evento evento;
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "rol", nullable = false)
+    private RolPersona rol;
+    @Column(name = "fecha_registro", nullable = false)
+    private LocalDateTime fechaRegistro;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "persona_id", nullable = false)
+    private Persona persona;
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "evento_id", nullable = false)
+    private Evento evento;
+
+    protected ParticipacionEvento() {
+    }
 
     public ParticipacionEvento(Long id, RolPersona rol, LocalDateTime fechaRegistro,
                                Persona persona, Evento evento) {

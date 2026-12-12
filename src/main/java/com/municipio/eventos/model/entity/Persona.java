@@ -1,18 +1,39 @@
 package com.municipio.eventos.model.entity;
 
+import jakarta.persistence.Access;
+import jakarta.persistence.AccessType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Table;
+
+@Entity
+@Table(name = "personas")
+@Access(AccessType.FIELD)
 public class Persona {
-    private final Long id;
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+    @Column(name = "nombre_completo", nullable = false, columnDefinition = "text")
     private String nombreCompleto;
-    private final String dni;
+    @Column(nullable = false, unique = true, length = 8)
+    private String dni;
+    @Column(nullable = false, columnDefinition = "text")
     private String telefono;
+    @Column(nullable = false, columnDefinition = "text")
     private String email;
+
+    protected Persona() {
+    }
 
     public Persona(Long id, String nombreCompleto, String dni, String telefono, String email) {
         this.id = id;
-        setNombreCompleto(nombreCompleto);
+        this.nombreCompleto = validarNombreCompleto(nombreCompleto);
         this.dni = validarDni(dni);
-        setTelefono(telefono);
-        setEmail(email);
+        this.telefono = validarTelefono(telefono);
+        this.email = validarEmail(email);
     }
 
     public Long getId() {
@@ -23,13 +44,17 @@ public class Persona {
         return nombreCompleto;
     }
 
-    public final void setNombreCompleto(String nombreCompleto) {
+    public void setNombreCompleto(String nombreCompleto) {
+        this.nombreCompleto = validarNombreCompleto(nombreCompleto);
+    }
+
+    private static String validarNombreCompleto(String nombreCompleto) {
         if (nombreCompleto == null
                 || !nombreCompleto.matches("(?=.*\\p{L})(?:\\p{L}\\p{M}*|[ ’'-])+")) {
             throw new IllegalArgumentException(
                     "El nombre debe contener letras y solo admite espacios, guiones y apóstrofos como separadores");
         }
-        this.nombreCompleto = nombreCompleto;
+        return nombreCompleto;
     }
 
     public String getDni() {
@@ -48,22 +73,30 @@ public class Persona {
         return telefono;
     }
 
-    public final void setTelefono(String telefono) {
+    public void setTelefono(String telefono) {
+        this.telefono = validarTelefono(telefono);
+    }
+
+    private static String validarTelefono(String telefono) {
         if (!telefonoValido(telefono)) {
             throw new IllegalArgumentException("El teléfono debe contener únicamente dígitos del 0 al 9");
         }
-        this.telefono = telefono;
+        return telefono;
     }
 
     public String getEmail() {
         return email;
     }
 
-    public final void setEmail(String email) {
+    public void setEmail(String email) {
+        this.email = validarEmail(email);
+    }
+
+    private static String validarEmail(String email) {
         if (!emailValido(email)) {
             throw new IllegalArgumentException("El correo electrónico debe tener un formato válido");
         }
-        this.email = email;
+        return email;
     }
 
     public Boolean validarContacto() {

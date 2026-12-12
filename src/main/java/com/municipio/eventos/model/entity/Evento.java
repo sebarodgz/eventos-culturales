@@ -3,28 +3,60 @@ package com.municipio.eventos.model.entity;
 import com.municipio.eventos.model.enums.EstadoEvento;
 import com.municipio.eventos.model.enums.RolPersona;
 
+import jakarta.persistence.Access;
+import jakarta.persistence.AccessType;
+import jakarta.persistence.CascadeType;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.Inheritance;
+import jakarta.persistence.InheritanceType;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.Table;
+
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
+@Entity
+@Table(name = "eventos")
+@Access(AccessType.FIELD)
+@Inheritance(strategy = InheritanceType.JOINED)
 public abstract class Evento {
-    private final Long id;
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+    @Column(nullable = false, columnDefinition = "text")
     private String nombre;
+    @Column(name = "fecha_inicio", nullable = false)
     private LocalDateTime fechaInicio;
+    @Column(name = "duracion_estimada_minutos", nullable = false)
     private Integer duracionEstimadaMinutos;
+    @Column(name = "requiere_inscripcion", nullable = false)
     private Boolean requiereInscripcion;
+    @Column(name = "cupo_maximo")
     private Integer cupoMaximo;
-    private final List<ParticipacionEvento> participaciones = new ArrayList<>();
+    @OneToMany(mappedBy = "evento", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<ParticipacionEvento> participaciones = new ArrayList<>();
+    @Enumerated(EnumType.STRING)
+    @Column(name = "estado", nullable = false)
     private EstadoEvento estado = EstadoEvento.EN_PLANIFICACION;
+
+    protected Evento() {
+    }
 
     protected Evento(Long id, String nombre, LocalDateTime fechaInicio,
                      Integer duracionEstimadaMinutos, Boolean requiereInscripcion,
                      Integer cupoMaximo) {
         this.id = id;
-        setNombre(nombre);
-        setFechaInicio(fechaInicio);
-        setDuracionEstimadaMinutos(duracionEstimadaMinutos);
-        setRequiereInscripcion(requiereInscripcion);
+        this.nombre = validarNombre(nombre);
+        this.fechaInicio = validarFechaInicio(fechaInicio);
+        this.duracionEstimadaMinutos = validarDuracionEstimadaMinutos(duracionEstimadaMinutos);
+        this.requiereInscripcion = validarRequiereInscripcion(requiereInscripcion);
         actualizarCupoMaximo(cupoMaximo);
     }
 
@@ -36,44 +68,60 @@ public abstract class Evento {
         return nombre;
     }
 
-    public final void setNombre(String nombre) {
+    public void setNombre(String nombre) {
+        this.nombre = validarNombre(nombre);
+    }
+
+    private static String validarNombre(String nombre) {
         if (nombre == null || nombre.isBlank()) {
             throw new IllegalArgumentException("El nombre del evento es obligatorio");
         }
-        this.nombre = nombre;
+        return nombre;
     }
 
     public LocalDateTime getFechaInicio() {
         return fechaInicio;
     }
 
-    public final void setFechaInicio(LocalDateTime fechaInicio) {
+    public void setFechaInicio(LocalDateTime fechaInicio) {
+        this.fechaInicio = validarFechaInicio(fechaInicio);
+    }
+
+    private static LocalDateTime validarFechaInicio(LocalDateTime fechaInicio) {
         if (fechaInicio == null) {
             throw new IllegalArgumentException("La fecha de inicio es obligatoria");
         }
-        this.fechaInicio = fechaInicio;
+        return fechaInicio;
     }
 
     public Integer getDuracionEstimadaMinutos() {
         return duracionEstimadaMinutos;
     }
 
-    public final void setDuracionEstimadaMinutos(Integer duracionEstimadaMinutos) {
+    public void setDuracionEstimadaMinutos(Integer duracionEstimadaMinutos) {
+        this.duracionEstimadaMinutos = validarDuracionEstimadaMinutos(duracionEstimadaMinutos);
+    }
+
+    private static Integer validarDuracionEstimadaMinutos(Integer duracionEstimadaMinutos) {
         if (duracionEstimadaMinutos == null || duracionEstimadaMinutos <= 0) {
             throw new IllegalArgumentException("La duración debe ser mayor que cero");
         }
-        this.duracionEstimadaMinutos = duracionEstimadaMinutos;
+        return duracionEstimadaMinutos;
     }
 
     public Boolean getRequiereInscripcion() {
         return requiereInscripcion;
     }
 
-    public final void setRequiereInscripcion(Boolean requiereInscripcion) {
+    public void setRequiereInscripcion(Boolean requiereInscripcion) {
+        this.requiereInscripcion = validarRequiereInscripcion(requiereInscripcion);
+    }
+
+    private static Boolean validarRequiereInscripcion(Boolean requiereInscripcion) {
         if (requiereInscripcion == null) {
             throw new IllegalArgumentException("Debe indicarse si el evento requiere inscripción");
         }
-        this.requiereInscripcion = requiereInscripcion;
+        return requiereInscripcion;
     }
 
     public Integer getCupoMaximo() {
