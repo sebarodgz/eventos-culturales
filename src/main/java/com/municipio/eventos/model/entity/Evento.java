@@ -26,7 +26,7 @@ public abstract class Evento {
         this.fechaInicio = fechaInicio;
         setDuracionEstimadaMinutos(duracionEstimadaMinutos);
         setRequiereInscripcion(requiereInscripcion);
-        setCupoMaximo(cupoMaximo);
+        actualizarCupoMaximo(cupoMaximo);
     }
 
     public Long getId() {
@@ -73,7 +73,11 @@ public abstract class Evento {
         return cupoMaximo;
     }
 
-    public final void setCupoMaximo(Integer cupoMaximo) {
+    public void setCupoMaximo(Integer cupoMaximo) {
+        actualizarCupoMaximo(cupoMaximo);
+    }
+
+    private void actualizarCupoMaximo(Integer cupoMaximo) {
         if (cupoMaximo != null && cupoMaximo <= 0) {
             throw new IllegalArgumentException("El cupo máximo debe ser mayor que cero");
         }
