@@ -54,4 +54,14 @@ public class PersonaRepository {
     public boolean existePorDni(String dni) {
         return buscarPorDni(dni).isPresent();
     }
+
+    public boolean tieneParticipaciones(Long personaId) {
+        return !entityManager.createQuery("""
+                SELECT p.id FROM ParticipacionEvento p WHERE p.persona.id = :personaId
+                """, Long.class)
+                .setParameter("personaId", personaId)
+                .setMaxResults(1)
+                .getResultList()
+                .isEmpty();
+    }
 }
