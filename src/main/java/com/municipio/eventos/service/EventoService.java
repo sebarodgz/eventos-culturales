@@ -6,6 +6,7 @@ import com.municipio.eventos.model.entity.Evento;
 import com.municipio.eventos.model.entity.Exposicion;
 import com.municipio.eventos.model.entity.Feria;
 import com.municipio.eventos.model.entity.ParticipacionEvento;
+import com.municipio.eventos.model.entity.Pelicula;
 import com.municipio.eventos.model.entity.Persona;
 import com.municipio.eventos.model.entity.ProyeccionCine;
 import com.municipio.eventos.model.entity.Taller;
@@ -19,6 +20,7 @@ import jakarta.persistence.EntityTransaction;
 import org.hibernate.Hibernate;
 
 import java.time.LocalDateTime;
+import java.time.YearMonth;
 import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Objects;
@@ -102,6 +104,46 @@ public class EventoService {
         return consultarListado(repositorio -> repositorio.listarEntreFechas(inicio, fin));
     }
 
+    public List<Evento> obtenerEventosPorMes(int anio, int mes) {
+        LocalDateTime inicio = YearMonth.of(anio, mes).atDay(1).atStartOfDay();
+        return listarEntreFechas(inicio, inicio.plusMonths(1));
+    }
+
+    public List<Persona> obtenerParticipantes(Long eventoId) {
+        return consultarPersonas(eventoId, Evento::obtenerParticipantes);
+    }
+
+    public List<Persona> obtenerPersonasPorRol(Long eventoId, RolPersona rol) {
+        return consultarPersonas(eventoId, evento -> evento.obtenerPersonasPorRol(rol));
+    }
+
+    public void agregarPelicula(Long eventoId, Pelicula pelicula, Integer orden) {
+        ejecutarEscritura(entityManager -> {
+            Evento evento = buscarEventoParaEscritura(new EventoRepository(entityManager), eventoId);
+            CicloCine ciclo = exigirCicloCine(evento);
+            Long peliculaId = pelicula == null ? null : pelicula.getId();
+
+            if (peliculaId == null) {
+                ciclo.agregarPelicula(pelicula, orden);
+                entityManager.persist(pelicula);
+            } else {
+                Pelicula existente = entityManager.find(Pelicula.class, peliculaId);
+                if (existente == null) {
+                    throw new NoSuchElementException("No existe una película con ID " + peliculaId);
+                }
+                ciclo.agregarPelicula(existente, orden);
+            }
+            return null;
+        });
+    }
+
+    public List<ProyeccionCine> obtenerCarteleraOrdenada(Long eventoId) {
+        return consultarEvento(eventoId, evento -> {
+            CicloCine ciclo = exigirCicloCine(evento);
+            return cargarProyecciones(ciclo.obtenerCarteleraOrdenada());
+        });
+    }
+
     private void actualizarDatosDelTipo(Evento evento, Evento datos) {
         switch (evento) {
             case Feria feria -> {
@@ -127,6 +169,29 @@ public class EventoService {
                 .orElseThrow(() -> new NoSuchElementException("No existe una persona con ID " + id));
     }
 
+    private CicloCine exigirCicloCine(Evento evento) {
+        if (evento instanceof CicloCine ciclo) {
+            return ciclo;
+        }
+        throw new IllegalArgumentException("El evento con ID " + evento.getId() + " no es un ciclo de cine");
+    }
+
+    private <T> T consultarEvento(Long id, Function<Evento, T> consulta) {
+        try (EntityManager entityManager = JPAUtil.getEntityManager()) {
+            Evento evento = new EventoRepository(entityManager).buscarPorId(id)
+                    .orElseThrow(() -> new NoSuchElementException("No existe un evento con ID " + id));
+            return consulta.apply(evento);
+        }
+    }
+
+    private List<Persona> consultarPersonas(Long eventoId, Function<Evento, List<Persona>> consulta) {
+        return consultarEvento(eventoId, evento -> {
+            List<Persona> personas = consulta.apply(evento);
+            personas.forEach(Hibernate::initialize);
+            return personas;
+        });
+    }
+
     private List<Evento> consultarListado(Function<EventoRepository, List<Evento>> consulta) {
         try (EntityManager entityManager = JPAUtil.getEntityManager()) {
             List<Evento> eventos = consulta.apply(new EventoRepository(entityManager));
@@ -142,12 +207,17 @@ public class EventoService {
         }
 
         if (evento instanceof CicloCine ciclo) {
-            for (ProyeccionCine proyeccion : ciclo.getProyecciones()) {
-                Hibernate.initialize(proyeccion.getPelicula());
-                Hibernate.initialize(proyeccion.getCicloCine());
-            }
+            cargarProyecciones(ciclo.getProyecciones());
         }
         return evento;
+    }
+
+    private List<ProyeccionCine> cargarProyecciones(List<ProyeccionCine> proyecciones) {
+        for (ProyeccionCine proyeccion : proyecciones) {
+            Hibernate.initialize(proyeccion.getPelicula());
+            Hibernate.initialize(proyeccion.getCicloCine());
+        }
+        return proyecciones;
     }
 
     private <T> T ejecutarEscritura(Function<EntityManager, T> operacion) {
