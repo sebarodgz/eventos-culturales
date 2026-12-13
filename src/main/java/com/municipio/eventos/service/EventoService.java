@@ -6,10 +6,13 @@ import com.municipio.eventos.model.entity.Evento;
 import com.municipio.eventos.model.entity.Exposicion;
 import com.municipio.eventos.model.entity.Feria;
 import com.municipio.eventos.model.entity.ParticipacionEvento;
+import com.municipio.eventos.model.entity.Persona;
 import com.municipio.eventos.model.entity.ProyeccionCine;
 import com.municipio.eventos.model.entity.Taller;
 import com.municipio.eventos.model.enums.EstadoEvento;
+import com.municipio.eventos.model.enums.RolPersona;
 import com.municipio.eventos.repository.EventoRepository;
+import com.municipio.eventos.repository.PersonaRepository;
 import com.municipio.eventos.util.JPAUtil;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.EntityTransaction;
@@ -24,13 +27,13 @@ import java.util.function.Function;
 
 public class EventoService {
     public Evento crearEvento(Evento evento) {
-        return ejecutarEscritura(repositorio -> cargarDatos(repositorio.guardar(evento)));
+        return ejecutarEscritura(entityManager -> cargarDatos(new EventoRepository(entityManager).guardar(evento)));
     }
 
     public Evento actualizarEvento(Long id, Evento datosActualizados) {
         Objects.requireNonNull(datosActualizados, "Los datos actualizados del evento son obligatorios");
-        return ejecutarEscritura(repositorio -> {
-            Evento evento = buscarEventoObligatorio(repositorio, id);
+        return ejecutarEscritura(entityManager -> {
+            Evento evento = buscarEventoParaEscritura(new EventoRepository(entityManager), id);
             Evento datos = Hibernate.unproxy(datosActualizados, Evento.class);
             if (evento.getClass() != datos.getClass()) {
                 throw new IllegalArgumentException("No se puede cambiar el tipo de un evento existente");
@@ -47,8 +50,33 @@ public class EventoService {
     }
 
     public void eliminarEvento(Long id) {
-        ejecutarEscritura(repositorio -> {
-            repositorio.eliminar(buscarEventoObligatorio(repositorio, id));
+        ejecutarEscritura(entityManager -> {
+            EventoRepository repositorio = new EventoRepository(entityManager);
+            repositorio.eliminar(buscarEventoParaEscritura(repositorio, id));
+            return null;
+        });
+    }
+
+    public boolean asociarPersona(Long eventoId, Long personaId, RolPersona rol) {
+        return ejecutarEscritura(entityManager -> {
+            Evento evento = buscarEventoParaEscritura(new EventoRepository(entityManager), eventoId);
+            Persona persona = buscarPersonaObligatoria(entityManager, personaId);
+            return evento.asociarPersona(persona, rol);
+        });
+    }
+
+    public boolean inscribirParticipante(Long eventoId, Long personaId) {
+        return ejecutarEscritura(entityManager -> {
+            Evento evento = buscarEventoParaEscritura(new EventoRepository(entityManager), eventoId);
+            Persona persona = buscarPersonaObligatoria(entityManager, personaId);
+            return evento.inscribirParticipante(persona);
+        });
+    }
+
+    public void cambiarEstado(Long eventoId, EstadoEvento nuevoEstado) {
+        ejecutarEscritura(entityManager -> {
+            Evento evento = buscarEventoParaEscritura(new EventoRepository(entityManager), eventoId);
+            evento.cambiarEstado(nuevoEstado);
             return null;
         });
     }
@@ -89,9 +117,14 @@ public class EventoService {
         }
     }
 
-    private Evento buscarEventoObligatorio(EventoRepository repositorio, Long id) {
-        return repositorio.buscarPorId(id)
+    private Evento buscarEventoParaEscritura(EventoRepository repositorio, Long id) {
+        return repositorio.buscarPorIdConBloqueo(id)
                 .orElseThrow(() -> new NoSuchElementException("No existe un evento con ID " + id));
+    }
+
+    private Persona buscarPersonaObligatoria(EntityManager entityManager, Long id) {
+        return new PersonaRepository(entityManager).buscarPorId(id)
+                .orElseThrow(() -> new NoSuchElementException("No existe una persona con ID " + id));
     }
 
     private List<Evento> consultarListado(Function<EventoRepository, List<Evento>> consulta) {
@@ -117,12 +150,12 @@ public class EventoService {
         return evento;
     }
 
-    private <T> T ejecutarEscritura(Function<EventoRepository, T> operacion) {
+    private <T> T ejecutarEscritura(Function<EntityManager, T> operacion) {
         try (EntityManager entityManager = JPAUtil.getEntityManager()) {
             EntityTransaction transaccion = entityManager.getTransaction();
             try {
                 transaccion.begin();
-                T resultado = operacion.apply(new EventoRepository(entityManager));
+                T resultado = operacion.apply(entityManager);
                 transaccion.commit();
                 return resultado;
             } catch (RuntimeException ex) {

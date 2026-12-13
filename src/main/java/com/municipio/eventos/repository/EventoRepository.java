@@ -3,6 +3,7 @@ package com.municipio.eventos.repository;
 import com.municipio.eventos.model.entity.Evento;
 import com.municipio.eventos.model.enums.EstadoEvento;
 import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 
 import java.time.LocalDateTime;
 import java.util.List;
@@ -34,6 +35,15 @@ public class EventoRepository {
 
     public Optional<Evento> buscarPorId(Long id) {
         return Optional.ofNullable(entityManager.find(Evento.class, id));
+    }
+
+    public Optional<Evento> buscarPorIdConBloqueo(Long id) {
+        // Bloqueamos la fila base antes de cargar el subtipo y su estado.
+        List<Long> ids = entityManager.createQuery("SELECT e.id FROM Evento e WHERE e.id = :id", Long.class)
+                .setParameter("id", id)
+                .setLockMode(LockModeType.PESSIMISTIC_WRITE)
+                .getResultList();
+        return ids.isEmpty() ? Optional.empty() : buscarPorId(id);
     }
 
     public List<Evento> listarTodos() {
