@@ -17,6 +17,7 @@ import com.municipio.eventos.service.EventoService;
 import javafx.beans.property.SimpleIntegerProperty;
 import javafx.beans.property.SimpleStringProperty;
 import javafx.collections.FXCollections;
+import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
 import javafx.fxml.FXML;
@@ -27,6 +28,7 @@ import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
+import javafx.scene.control.SelectionMode;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
@@ -37,6 +39,8 @@ import java.time.LocalDateTime;
 import java.time.LocalTime;
 import java.time.format.DateTimeFormatter;
 import java.time.format.DateTimeParseException;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.NoSuchElementException;
 import java.util.Optional;
 
@@ -199,6 +203,8 @@ public class EventoController {
     }
 
     private void configurarTablaEventos() {
+        tablaEventos.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
+
         colId.setCellValueFactory(cell -> new SimpleIntegerProperty(cell.getValue().getId().intValue()));
         colNombre.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getNombre()));
         colTipo.setCellValueFactory(cell -> new SimpleStringProperty(obtenerNombreTipo(cell.getValue())));
@@ -213,14 +219,29 @@ public class EventoController {
         listaFiltrada = new FilteredList<>(listaEventos, e -> true);
         tablaEventos.setItems(listaFiltrada);
 
-        tablaEventos.getSelectionModel().selectedItemProperty().addListener((obs, anterior, actual) -> {
-            if (actual != null) {
-                cargarEventoEnFormulario(actual);
+        tablaEventos.getSelectionModel().getSelectedItems().addListener((ListChangeListener<Evento>) cambio -> {
+            List<Evento> seleccionados = new ArrayList<>(tablaEventos.getSelectionModel().getSelectedItems());
+            if (seleccionados.isEmpty()) {
+                return;
+            }
+            if (seleccionados.size() == 1) {
+                btnGuardar.setDisable(false);
+                cargarEventoEnFormulario(seleccionados.get(0));
+            } else {
+                eventoSeleccionado = null;
+                ocultarCartelera();
+                lblModoFormulario.setText(seleccionados.size() + " eventos seleccionados");
+                btnGuardar.setDisable(true);
+                btnEliminar.setDisable(false);
+                btnEliminar.setText("Eliminar seleccionados (" + seleccionados.size() + ")");
+                btnCambiarEstado.setDisable(false);
             }
         });
     }
 
     private void configurarTablaCartelera() {
+        tablaCartelera.getSelectionModel().setSelectionMode(SelectionMode.MULTIPLE);
+
         colOrdenPelicula.setCellValueFactory(cell -> new SimpleIntegerProperty(cell.getValue().getOrden()));
         colTituloPelicula.setCellValueFactory(cell ->
                 new SimpleStringProperty(cell.getValue().getPelicula().getTitulo()));
@@ -276,7 +297,7 @@ public class EventoController {
     private void cargarEventoEnFormulario(Evento evento) {
         eventoSeleccionado = evento;
         cmbTipoEvento.setValue(obtenerNombreTipo(evento));
-        cmbTipoEvento.setDisable(true); // El backend no permite cambiar el subtipo de un evento existente
+        cmbTipoEvento.setDisable(true);
 
         txtNombre.setText(evento.getNombre());
         dpFechaInicio.setValue(evento.getFechaInicio().toLocalDate());
@@ -309,6 +330,8 @@ public class EventoController {
 
         lblModoFormulario.setText("Editando evento ID #" + evento.getId());
         btnGuardar.setText("Actualizar");
+        btnGuardar.setDisable(false);
+        btnEliminar.setText("Eliminar evento");
         btnEliminar.setDisable(false);
         limpiarMensajeEstado();
     }
@@ -385,7 +408,8 @@ public class EventoController {
 
     @FXML
     public void cambiarEstadoEvento() {
-        if (eventoSeleccionado == null) {
+        List<Evento> seleccionados = new ArrayList<>(tablaEventos.getSelectionModel().getSelectedItems());
+        if (seleccionados.isEmpty()) {
             return;
         }
         EstadoEvento nuevoEstado = cmbNuevoEstado.getValue();
@@ -395,11 +419,18 @@ public class EventoController {
         }
 
         try {
-            Long id = eventoSeleccionado.getId();
-            eventoService.cambiarEstado(id, nuevoEstado);
+            List<Long> ids = seleccionados.stream().map(Evento::getId).toList();
+            for (Long id : ids) {
+                eventoService.cambiarEstado(id, nuevoEstado);
+            }
             recargarTabla();
-            seleccionarEventoPorId(id);
-            mostrarExito("Estado actualizado a " + nuevoEstado.name() + ".");
+            if (ids.size() == 1) {
+                seleccionarEventoPorId(ids.get(0));
+                mostrarExito("Estado actualizado a " + nuevoEstado.name() + ".");
+            } else {
+                limpiarFormulario();
+                mostrarExito("Estado actualizado a " + nuevoEstado.name() + " en " + ids.size() + " eventos.");
+            }
         } catch (RuntimeException ex) {
             mostrarErrorFormulario(ex.getMessage());
         }
@@ -407,13 +438,18 @@ public class EventoController {
 
     @FXML
     public void eliminarEvento() {
-        if (eventoSeleccionado == null) {
+        List<Evento> seleccionados = new ArrayList<>(tablaEventos.getSelectionModel().getSelectedItems());
+        if (seleccionados.isEmpty()) {
             return;
         }
 
         Alert confirmacion = new Alert(Alert.AlertType.CONFIRMATION);
         confirmacion.setTitle("Confirmar eliminación");
-        confirmacion.setHeaderText("¿Eliminar el evento \"" + eventoSeleccionado.getNombre() + "\"?");
+        if (seleccionados.size() == 1) {
+            confirmacion.setHeaderText("¿Eliminar el evento \"" + seleccionados.get(0).getNombre() + "\"?");
+        } else {
+            confirmacion.setHeaderText("¿Eliminar los " + seleccionados.size() + " eventos seleccionados?");
+        }
         confirmacion.setContentText("Se eliminarán también sus participaciones asociadas.");
 
         Optional<ButtonType> respuesta = confirmacion.showAndWait();
@@ -422,12 +458,16 @@ public class EventoController {
         }
 
         try {
-            eventoService.eliminarEvento(eventoSeleccionado.getId());
+            for (Evento ev : seleccionados) {
+                eventoService.eliminarEvento(ev.getId());
+            }
             recargarTabla();
             limpiarFormulario();
-            mostrarExito("Evento eliminado correctamente.");
+            mostrarExito(seleccionados.size() == 1
+                    ? "Evento eliminado correctamente."
+                    : seleccionados.size() + " eventos eliminados correctamente.");
         } catch (RuntimeException ex) {
-            mostrarErrorFormulario("No se pudo eliminar el evento: " + ex.getMessage());
+            mostrarErrorFormulario("No se pudo eliminar: " + ex.getMessage());
         }
     }
 
@@ -510,6 +550,8 @@ public class EventoController {
 
         lblModoFormulario.setText("Nuevo evento");
         btnGuardar.setText("Crear evento");
+        btnGuardar.setDisable(false);
+        btnEliminar.setText("Eliminar evento");
         btnEliminar.setDisable(true);
         btnCambiarEstado.setDisable(true);
         tablaEventos.getSelectionModel().clearSelection();
@@ -525,6 +567,7 @@ public class EventoController {
     }
 
     private void seleccionarEventoPorId(Long id) {
+        tablaEventos.getSelectionModel().clearSelection();
         for (Evento ev : listaEventos) {
             if (ev.getId().equals(id)) {
                 tablaEventos.getSelectionModel().select(ev);

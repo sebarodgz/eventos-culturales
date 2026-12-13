@@ -144,7 +144,7 @@
 
             <!-- Barra de transición de estado -->
             <HBox spacing="10.0" alignment="CENTER_LEFT">
-                <Label text="Cambiar estado del evento seleccionado:" styleClass="field-label"/>
+                <Label text="Cambiar estado de selección:" styleClass="field-label"/>
                 <ComboBox fx:id="cmbNuevoEstado" prefWidth="190.0"/>
                 <Button fx:id="btnCambiarEstado" text="Aplicar estado" disable="true"
                         onAction="#cambiarEstadoEvento" styleClass="btn-primary"/>
