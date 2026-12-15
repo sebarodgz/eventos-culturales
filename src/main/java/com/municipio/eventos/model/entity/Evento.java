@@ -21,6 +21,7 @@ import jakarta.persistence.Table;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Objects;
 
 @Entity
 @Table(name = "eventos")
@@ -168,6 +169,17 @@ public abstract class Evento {
         }
 
         return registrarParticipacion(persona, rol);
+    }
+
+    public boolean desasociarPersona(Long personaId, RolPersona rol) {
+        Objects.requireNonNull(personaId, "El ID de la persona es obligatorio");
+        Objects.requireNonNull(rol, "El rol es obligatorio");
+
+        return participaciones.removeIf(p ->
+                p.getPersona() != null
+                && Objects.equals(p.getPersona().getId(), personaId)
+                && p.getRol() == rol
+        );
     }
 
     private boolean registrarParticipacion(Persona persona, RolPersona rol) {

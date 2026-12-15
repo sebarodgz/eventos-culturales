@@ -75,6 +75,13 @@ public class EventoService {
         });
     }
 
+    public boolean eliminarParticipacion(Long eventoId, Long personaId, RolPersona rol) {
+        return ejecutarEscritura(entityManager -> {
+            Evento evento = buscarEventoParaEscritura(new EventoRepository(entityManager), eventoId);
+            return evento.desasociarPersona(personaId, rol);
+        });
+    }
+
     public void cambiarEstado(Long eventoId, EstadoEvento nuevoEstado) {
         ejecutarEscritura(entityManager -> {
             Evento evento = buscarEventoParaEscritura(new EventoRepository(entityManager), eventoId);

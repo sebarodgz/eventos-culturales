@@ -171,3 +171,17 @@
     -fx-font-weight: bold;
     -fx-font-size: 12px;
 }
+
+.table-row-cell.fila-terminada {
+    -fx-background-color: #f1f5f9;
+    -fx-opacity: 0.65;
+}
+
+.table-row-cell.fila-terminada .text {
+    -fx-fill: #64748b;
+}
+
+.table-row-cell.fila-terminada:selected {
+    -fx-background-color: #cbd5e1;
+    -fx-opacity: 0.85;
+}
