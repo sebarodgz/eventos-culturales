@@ -1,0 +1,215 @@
+package com.municipio.eventos.controller;
+
+import com.municipio.eventos.model.entity.Persona;
+import com.municipio.eventos.service.PersonaService;
+import javafx.collections.FXCollections;
+import javafx.collections.ObservableList;
+import javafx.collections.transformation.FilteredList;
+import javafx.fxml.FXML;
+import javafx.scene.control.Alert;
+import javafx.scene.control.Button;
+import javafx.scene.control.ButtonType;
+import javafx.scene.control.Label;
+import javafx.scene.control.TableColumn;
+import javafx.scene.control.TableView;
+import javafx.scene.control.TextField;
+import javafx.scene.control.cell.PropertyValueFactory;
+
+import java.util.NoSuchElementException;
+import java.util.Optional;
+
+public class PersonaController {
+
+    @FXML
+    private TextField txtNombre;
+    @FXML
+    private TextField txtDni;
+    @FXML
+    private TextField txtTelefono;
+    @FXML
+    private TextField txtEmail;
+    @FXML
+    private TextField txtBuscar;
+
+    @FXML
+    private Button btnGuardar;
+    @FXML
+    private Button btnEliminar;
+    @FXML
+    private Label lblModoFormulario;
+    @FXML
+    private Label lblMensajeEstado;
+
+    @FXML
+    private TableView<Persona> tablaPersonas;
+    @FXML
+    private TableColumn<Persona, Long> colId;
+    @FXML
+    private TableColumn<Persona, String> colNombre;
+    @FXML
+    private TableColumn<Persona, String> colDni;
+    @FXML
+    private TableColumn<Persona, String> colTelefono;
+    @FXML
+    private TableColumn<Persona, String> colEmail;
+
+    private final PersonaService personaService = new PersonaService();
+    private final ObservableList<Persona> listaPersonas = FXCollections.observableArrayList();
+    private FilteredList<Persona> listaFiltrada;
+    private Persona personaSeleccionada;
+
+    @FXML
+    public void initialize() {
+        configurarTabla();
+        configurarFiltroBusqueda();
+        recargarTabla();
+        limpiarFormulario();
+    }
+
+    private void configurarTabla() {
+        colId.setCellValueFactory(new PropertyValueFactory<>("id"));
+        colNombre.setCellValueFactory(new PropertyValueFactory<>("nombreCompleto"));
+        colDni.setCellValueFactory(new PropertyValueFactory<>("dni"));
+        colTelefono.setCellValueFactory(new PropertyValueFactory<>("telefono"));
+        colEmail.setCellValueFactory(new PropertyValueFactory<>("email"));
+
+        listaFiltrada = new FilteredList<>(listaPersonas, p -> true);
+        tablaPersonas.setItems(listaFiltrada);
+
+        tablaPersonas.getSelectionModel().selectedItemProperty().addListener((obs, anterior, actual) -> {
+            if (actual != null) {
+                cargarPersonaEnFormulario(actual);
+            }
+        });
+    }
+
+    private void configurarFiltroBusqueda() {
+        txtBuscar.textProperty().addListener((obs, viejo, nuevo) -> {
+            String filtro = nuevo == null ? "" : nuevo.trim().toLowerCase();
+            listaFiltrada.setPredicate(persona -> {
+                if (filtro.isEmpty()) {
+                    return true;
+                }
+                return persona.getNombreCompleto().toLowerCase().contains(filtro)
+                        || persona.getDni().contains(filtro)
+                        || persona.getEmail().toLowerCase().contains(filtro);
+            });
+        });
+    }
+
+    private void cargarPersonaEnFormulario(Persona persona) {
+        personaSeleccionada = persona;
+        txtNombre.setText(persona.getNombreCompleto());
+        txtDni.setText(persona.getDni());
+        txtDni.setDisable(true);
+        txtTelefono.setText(persona.getTelefono());
+        txtEmail.setText(persona.getEmail());
+
+        lblModoFormulario.setText("Editando persona ID #" + persona.getId());
+        btnGuardar.setText("Actualizar");
+        btnEliminar.setDisable(false);
+        limpiarMensajeEstado();
+    }
+
+    @FXML
+    public void guardarPersona() {
+        limpiarMensajeEstado();
+        String nombre = txtNombre.getText() == null ? "" : txtNombre.getText().trim();
+        String dni = txtDni.getText() == null ? "" : txtDni.getText().trim();
+        String telefono = txtTelefono.getText() == null ? "" : txtTelefono.getText().trim();
+        String email = txtEmail.getText() == null ? "" : txtEmail.getText().trim();
+
+        try {
+            if (personaSeleccionada == null) {
+                Persona creada = personaService.crearPersona(nombre, dni, telefono, email);
+                recargarTabla();
+                limpiarFormulario();
+                mostrarExito("Persona registrada correctamente (ID #" + creada.getId() + ").");
+            } else {
+                Persona actualizada = personaService.actualizarPersona(
+                        personaSeleccionada.getId(), nombre, telefono, email
+                );
+                recargarTabla();
+                limpiarFormulario();
+                mostrarExito("Datos actualizados para " + actualizada.getNombreCompleto() + ".");
+            }
+        } catch (IllegalArgumentException | NoSuchElementException ex) {
+            mostrarErrorFormulario(ex.getMessage());
+        } catch (RuntimeException ex) {
+            mostrarErrorFormulario("Error de base de datos: " + ex.getMessage());
+        }
+    }
+
+    @FXML
+    public void eliminarPersona() {
+        if (personaSeleccionada == null) {
+            return;
+        }
+
+        Alert confirmacion = new Alert(Alert.AlertType.CONFIRMATION);
+        confirmacion.setTitle("Confirmar eliminación");
+        confirmacion.setHeaderText("¿Eliminar a " + personaSeleccionada.getNombreCompleto() + "?");
+        confirmacion.setContentText("DNI: " + personaSeleccionada.getDni() + ". Esta acción no se puede deshacer.");
+
+        Optional<ButtonType> respuesta = confirmacion.showAndWait();
+        if (respuesta.isEmpty() || respuesta.get() != ButtonType.OK) {
+            return;
+        }
+
+        try {
+            personaService.eliminarPersona(personaSeleccionada.getId());
+            recargarTabla();
+            limpiarFormulario();
+            mostrarExito("Persona eliminada correctamente.");
+        } catch (IllegalStateException | NoSuchElementException ex) {
+            mostrarErrorFormulario(ex.getMessage());
+        } catch (RuntimeException ex) {
+            mostrarErrorFormulario("Error al eliminar: " + ex.getMessage());
+        }
+    }
+
+    @FXML
+    public void limpiarFormulario() {
+        personaSeleccionada = null;
+        txtNombre.clear();
+        txtDni.clear();
+        txtDni.setDisable(false);
+        txtTelefono.clear();
+        txtEmail.clear();
+
+        lblModoFormulario.setText("Nueva persona");
+        btnGuardar.setText("Registrar");
+        btnEliminar.setDisable(true);
+        tablaPersonas.getSelectionModel().clearSelection();
+    }
+
+    @FXML
+    public void recargarTabla() {
+        try {
+            listaPersonas.setAll(personaService.listarTodas());
+        } catch (RuntimeException ex) {
+            mostrarErrorFormulario("No se pudo conectar con PostgreSQL: " + ex.getMessage());
+        }
+    }
+
+    private void mostrarExito(String mensaje) {
+        lblMensajeEstado.getStyleClass().removeAll("msg-error");
+        if (!lblMensajeEstado.getStyleClass().contains("msg-ok")) {
+            lblMensajeEstado.getStyleClass().add("msg-ok");
+        }
+        lblMensajeEstado.setText(mensaje);
+    }
+
+    private void mostrarErrorFormulario(String mensaje) {
+        lblMensajeEstado.getStyleClass().removeAll("msg-ok");
+        if (!lblMensajeEstado.getStyleClass().contains("msg-error")) {
+            lblMensajeEstado.getStyleClass().add("msg-error");
+        }
+        lblMensajeEstado.setText(mensaje);
+    }
+
+    private void limpiarMensajeEstado() {
+        lblMensajeEstado.setText("");
+        lblMensajeEstado.getStyleClass().removeAll("msg-ok", "msg-error");
+    }
+}
