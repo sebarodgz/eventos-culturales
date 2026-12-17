@@ -185,3 +185,19 @@
     -fx-background-color: #cbd5e1;
     -fx-opacity: 0.85;
 }
+.titled-pane > .title {
+    -fx-background-color: #ffffff;
+    -fx-font-weight: bold;
+    -fx-font-size: 13px;
+    -fx-padding: 6 12 6 12;
+    -fx-border-color: transparent transparent #e2e8f0 transparent;
+}
+
+.titled-pane > .title > .arrow-button {
+    -fx-padding: 0 6 0 0;
+}
+
+.titled-pane > .content {
+    -fx-background-color: #ffffff;
+    -fx-border-color: transparent;
+}

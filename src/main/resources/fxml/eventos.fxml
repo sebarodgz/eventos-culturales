@@ -6,180 +6,177 @@
 <?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.DatePicker?>
 <?import javafx.scene.control.Label?>
-<?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.control.Separator?>
 <?import javafx.scene.control.TableColumn?>
 <?import javafx.scene.control.TableView?>
 <?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.TitledPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 
-<HBox xmlns="http://javafx.com/javafx/21"
+<VBox xmlns="http://javafx.com/javafx/21"
       xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="com.municipio.eventos.controller.EventoController"
-      spacing="20.0">
+      spacing="12.0">
 
-    <!-- Panel izquierdo: Formulario polimórfico -->
-    <ScrollPane fitToWidth="true" prefWidth="360.0" minWidth="340.0" styleClass="card">
+    <!-- Panel superior desplegable: Formulario polimórfico -->
+    <TitledPane text="Formulario de evento" expanded="false" animated="true" styleClass="card">
         <content>
             <VBox spacing="10.0">
                 <padding>
-                    <Insets top="18.0" right="18.0" bottom="18.0" left="18.0"/>
+                    <Insets top="12.0" right="16.0" bottom="12.0" left="16.0"/>
                 </padding>
 
-                <Label fx:id="lblModoFormulario" text="Nuevo evento" styleClass="card-title"/>
+                <HBox spacing="12.0" alignment="CENTER_LEFT">
+                    <Label fx:id="lblModoFormulario" text="Nuevo evento" styleClass="card-title"/>
+                    <CheckBox fx:id="chkRequiereInscripcion" text="Requiere inscripción previa"/>
+                </HBox>
 
-                <VBox spacing="4.0">
-                    <Label text="Tipo de evento *" styleClass="field-label"/>
-                    <ComboBox fx:id="cmbTipoEvento" maxWidth="Infinity"/>
-                </VBox>
-
-                <VBox spacing="4.0">
-                    <Label text="Nombre del evento *" styleClass="field-label"/>
-                    <TextField fx:id="txtNombre" promptText="Ej: Feria Artesanal de Primavera"/>
-                </VBox>
-
-                <HBox spacing="8.0">
+                <!-- Fila 1: Datos comunes -->
+                <HBox spacing="10.0">
+                    <VBox spacing="4.0" prefWidth="150.0">
+                        <Label text="Tipo *" styleClass="field-label"/>
+                        <ComboBox fx:id="cmbTipoEvento" maxWidth="Infinity"/>
+                    </VBox>
                     <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+                        <Label text="Nombre del evento *" styleClass="field-label"/>
+                        <TextField fx:id="txtNombre" promptText="Ej: Feria Artesanal de Primavera"/>
+                    </VBox>
+                    <VBox spacing="4.0" prefWidth="145.0">
                         <Label text="Fecha inicio *" styleClass="field-label"/>
                         <DatePicker fx:id="dpFechaInicio" maxWidth="Infinity"/>
                     </VBox>
-                    <VBox spacing="4.0" prefWidth="110.0">
-                        <Label text="Hora (HH:mm) *" styleClass="field-label"/>
+                    <VBox spacing="4.0" prefWidth="95.0">
+                        <Label text="Hora *" styleClass="field-label"/>
                         <TextField fx:id="txtHoraInicio" promptText="18:00"/>
                     </VBox>
-                </HBox>
-
-                <HBox spacing="8.0">
-                    <VBox spacing="4.0" HBox.hgrow="ALWAYS">
-                        <Label text="Duración (min) *" styleClass="field-label"/>
-                        <TextField fx:id="txtDuracionMinutos" promptText="Ej: 120"/>
+                    <VBox spacing="4.0" prefWidth="95.0">
+                        <Label text="Min. *" styleClass="field-label"/>
+                        <TextField fx:id="txtDuracionMinutos" promptText="120"/>
                     </VBox>
-                    <VBox spacing="4.0" HBox.hgrow="ALWAYS">
-                        <Label text="Cupo máximo" styleClass="field-label"/>
+                    <VBox spacing="4.0" prefWidth="105.0">
+                        <Label text="Cupo máx." styleClass="field-label"/>
                         <TextField fx:id="txtCupoMaximo" promptText="Opcional"/>
                     </VBox>
                 </HBox>
 
-                <CheckBox fx:id="chkRequiereInscripcion" text="Requiere inscripción previa"/>
+                <!-- Fila 2: Datos específicos por subclase (solo se muestra el activo) -->
+                <HBox spacing="12.0" alignment="CENTER_LEFT">
+                    <VBox fx:id="panelFeria" spacing="4.0" HBox.hgrow="ALWAYS">
+                        <HBox spacing="10.0" alignment="CENTER_LEFT">
+                            <Label text="Feria:" styleClass="field-label"/>
+                            <TextField fx:id="txtCantidadStands" promptText="Cantidad de stands *" prefWidth="160.0"/>
+                            <ComboBox fx:id="cmbTipoEspacio" prefWidth="180.0"/>
+                        </HBox>
+                    </VBox>
+
+                    <VBox fx:id="panelConcierto" spacing="4.0" HBox.hgrow="ALWAYS">
+                        <HBox spacing="10.0" alignment="CENTER_LEFT">
+                            <Label text="Concierto — Entrada:" styleClass="field-label"/>
+                            <ComboBox fx:id="cmbTipoEntrada" prefWidth="190.0"/>
+                        </HBox>
+                    </VBox>
+
+                    <VBox fx:id="panelExposicion" spacing="4.0" HBox.hgrow="ALWAYS">
+                        <HBox spacing="10.0" alignment="CENTER_LEFT">
+                            <Label text="Exposición — Tipo de arte:" styleClass="field-label"/>
+                            <ComboBox fx:id="cmbTipoArte" prefWidth="190.0"/>
+                        </HBox>
+                    </VBox>
+
+                    <VBox fx:id="panelTaller" spacing="4.0" HBox.hgrow="ALWAYS">
+                        <HBox spacing="10.0" alignment="CENTER_LEFT">
+                            <Label text="Taller — Modalidad:" styleClass="field-label"/>
+                            <ComboBox fx:id="cmbModalidad" prefWidth="190.0"/>
+                        </HBox>
+                    </VBox>
+
+                    <VBox fx:id="panelCicloCine" spacing="4.0" HBox.hgrow="ALWAYS">
+                        <HBox spacing="10.0" alignment="CENTER_LEFT">
+                            <Label text="Ciclo de Cine:" styleClass="field-label"/>
+                            <CheckBox fx:id="chkCharlaPosterior" text="Incluye charla debate posterior"/>
+                        </HBox>
+                    </VBox>
+                </HBox>
 
                 <Separator/>
 
-                <!-- Campos específicos: Feria -->
-                <VBox fx:id="panelFeria" spacing="8.0">
-                    <Label text="Datos específicos de Feria" styleClass="field-label"/>
-                    <TextField fx:id="txtCantidadStands" promptText="Cantidad de stands *"/>
-                    <ComboBox fx:id="cmbTipoEspacio" maxWidth="Infinity"/>
-                </VBox>
-
-                <!-- Campos específicos: Concierto -->
-                <VBox fx:id="panelConcierto" spacing="8.0">
-                    <Label text="Datos específicos de Concierto" styleClass="field-label"/>
-                    <ComboBox fx:id="cmbTipoEntrada" maxWidth="Infinity"/>
-                </VBox>
-
-                <!-- Campos específicos: Exposición -->
-                <VBox fx:id="panelExposicion" spacing="8.0">
-                    <Label text="Datos específicos de Exposición" styleClass="field-label"/>
-                    <ComboBox fx:id="cmbTipoArte" maxWidth="Infinity"/>
-                </VBox>
-
-                <!-- Campos específicos: Taller -->
-                <VBox fx:id="panelTaller" spacing="8.0">
-                    <Label text="Datos específicos de Taller" styleClass="field-label"/>
-                    <ComboBox fx:id="cmbModalidad" maxWidth="Infinity"/>
-                </VBox>
-
-                <!-- Campos específicos: Ciclo de Cine -->
-                <VBox fx:id="panelCicloCine" spacing="8.0">
-                    <Label text="Datos específicos de Ciclo de Cine" styleClass="field-label"/>
-                    <CheckBox fx:id="chkCharlaPosterior" text="Incluye charla debate posterior"/>
-                </VBox>
-
-                <Label fx:id="lblMensajeEstado" wrapText="true" minHeight="32.0"/>
-
-                <HBox spacing="8.0">
-                    <Button fx:id="btnGuardar" text="Crear evento" maxWidth="Infinity" HBox.hgrow="ALWAYS"
-                            onAction="#guardarEvento" styleClass="btn-primary"/>
+                <HBox spacing="8.0" alignment="CENTER_LEFT">
+                    <Label fx:id="lblMensajeEstado" wrapText="true" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+                    <Button fx:id="btnEliminar" text="Eliminar evento" disable="true"
+                            onAction="#eliminarEvento" styleClass="btn-danger"/>
                     <Button text="Nuevo" onAction="#limpiarFormulario" styleClass="btn-secondary"/>
+                    <Button fx:id="btnGuardar" text="Crear evento"
+                            onAction="#guardarEvento" styleClass="btn-primary"/>
                 </HBox>
-
-                <Button fx:id="btnEliminar" text="Eliminar evento" maxWidth="Infinity"
-                        disable="true" onAction="#eliminarEvento" styleClass="btn-danger"/>
             </VBox>
         </content>
-    </ScrollPane>
+    </TitledPane>
 
-    <!-- Panel derecho: Listado, Cambio de Estado y Cartelera de Cine -->
-    <VBox spacing="16.0" HBox.hgrow="ALWAYS">
+    <!-- Tabla principal a ancho completo -->
+    <VBox spacing="10.0" VBox.vgrow="ALWAYS" styleClass="card">
+        <padding>
+            <Insets top="16.0" right="20.0" bottom="16.0" left="20.0"/>
+        </padding>
 
-        <!-- Tarjeta superior: Tabla de eventos + cambio de estado -->
-        <VBox spacing="12.0" VBox.vgrow="ALWAYS" styleClass="card">
-            <padding>
-                <Insets top="18.0" right="18.0" bottom="18.0" left="18.0"/>
-            </padding>
+        <HBox spacing="10.0" alignment="CENTER_LEFT">
+            <Label text="Eventos registrados" styleClass="card-title"/>
+            <TextField fx:id="txtBuscar" promptText="Buscar por nombre o tipo..." HBox.hgrow="ALWAYS"/>
+            <ComboBox fx:id="cmbFiltroEstado" prefWidth="170.0"/>
+            <Button text="Actualizar" minWidth="95.0" onAction="#recargarTabla" styleClass="btn-secondary"/>
+        </HBox>
 
-            <HBox spacing="10.0" alignment="CENTER_LEFT">
-                <Label text="Eventos registrados" styleClass="card-title"/>
-                <TextField fx:id="txtBuscar" promptText="Buscar por nombre o tipo..." HBox.hgrow="ALWAYS"/>
-                <ComboBox fx:id="cmbFiltroEstado" prefWidth="170.0"/>
-                <Button text="Actualizar" onAction="#recargarTabla" styleClass="btn-secondary"/>
-            </HBox>
+        <TableView fx:id="tablaEventos" VBox.vgrow="ALWAYS">
+            <columns>
+                <TableColumn fx:id="colId" text="ID" prefWidth="45.0"/>
+                <TableColumn fx:id="colNombre" text="Nombre" prefWidth="200.0"/>
+                <TableColumn fx:id="colTipo" text="Tipo" prefWidth="110.0"/>
+                <TableColumn fx:id="colFecha" text="Inicio" prefWidth="130.0"/>
+                <TableColumn fx:id="colDuracion" text="Min." prefWidth="55.0"/>
+                <TableColumn fx:id="colCupo" text="Inscripción / Cupo" prefWidth="125.0"/>
+                <TableColumn fx:id="colEstado" text="Estado" prefWidth="130.0"/>
+                <TableColumn fx:id="colDetalle" text="Detalle" prefWidth="170.0"/>
+            </columns>
+            <columnResizePolicy>
+                <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
+            </columnResizePolicy>
+        </TableView>
 
-            <TableView fx:id="tablaEventos" VBox.vgrow="ALWAYS">
-                <columns>
-                    <TableColumn fx:id="colId" text="ID" prefWidth="45.0"/>
-                    <TableColumn fx:id="colNombre" text="Nombre" prefWidth="175.0"/>
-                    <TableColumn fx:id="colTipo" text="Tipo" prefWidth="105.0"/>
-                    <TableColumn fx:id="colFecha" text="Inicio" prefWidth="120.0"/>
-                    <TableColumn fx:id="colDuracion" text="Min." prefWidth="55.0"/>
-                    <TableColumn fx:id="colCupo" text="Inscripción / Cupo" prefWidth="115.0"/>
-                    <TableColumn fx:id="colEstado" text="Estado" prefWidth="125.0"/>
-                    <TableColumn fx:id="colDetalle" text="Detalle" prefWidth="150.0"/>
-                </columns>
-                <columnResizePolicy>
-                    <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
-                </columnResizePolicy>
-            </TableView>
-
-            <!-- Barra de transición de estado -->
-            <HBox spacing="10.0" alignment="CENTER_LEFT">
-                <Label text="Cambiar estado de selección:" styleClass="field-label"/>
-                <ComboBox fx:id="cmbNuevoEstado" prefWidth="190.0"/>
-                <Button fx:id="btnCambiarEstado" text="Aplicar estado" disable="true"
-                        onAction="#cambiarEstadoEvento" styleClass="btn-primary"/>
-            </HBox>
-        </VBox>
-
-        <!-- Tarjeta inferior: Cartelera (solo visible al seleccionar un CicloCine) -->
-        <VBox fx:id="cardCartelera" spacing="10.0" prefHeight="230.0" styleClass="card">
-            <padding>
-                <Insets top="14.0" right="18.0" bottom="14.0" left="18.0"/>
-            </padding>
-
-            <Label fx:id="lblTituloCartelera" text="Cartelera del Ciclo de Cine" styleClass="card-title"/>
-
-            <HBox spacing="8.0">
-                <TextField fx:id="txtPeliculaTitulo" promptText="Título de película *" HBox.hgrow="ALWAYS"/>
-                <TextField fx:id="txtPeliculaDirector" promptText="Director *" prefWidth="160.0"/>
-                <TextField fx:id="txtPeliculaDuracion" promptText="Duración (min) *" prefWidth="120.0"/>
-                <TextField fx:id="txtPeliculaOrden" promptText="Orden *" prefWidth="75.0"/>
-                <Button text="Agregar película" onAction="#agregarPeliculaACartelera" styleClass="btn-primary"/>
-            </HBox>
-
-            <TableView fx:id="tablaCartelera" VBox.vgrow="ALWAYS">
-                <columns>
-                    <TableColumn fx:id="colOrdenPelicula" text="Orden" prefWidth="65.0"/>
-                    <TableColumn fx:id="colTituloPelicula" text="Título" prefWidth="260.0"/>
-                    <TableColumn fx:id="colDirectorPelicula" text="Director" prefWidth="200.0"/>
-                    <TableColumn fx:id="colDuracionPelicula" text="Duración (min)" prefWidth="110.0"/>
-                </columns>
-                <columnResizePolicy>
-                    <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
-                </columnResizePolicy>
-            </TableView>
-        </VBox>
-
+        <HBox spacing="10.0" alignment="CENTER_LEFT">
+            <Label text="Cambiar estado de selección:" styleClass="field-label"/>
+            <ComboBox fx:id="cmbNuevoEstado" prefWidth="190.0"/>
+            <Button fx:id="btnCambiarEstado" text="Aplicar estado" disable="true"
+                    onAction="#cambiarEstadoEvento" styleClass="btn-primary"/>
+        </HBox>
     </VBox>
 
-</HBox>
+    <!-- Cartelera (solo visible al seleccionar un CicloCine) -->
+    <VBox fx:id="cardCartelera" spacing="10.0" prefHeight="210.0" styleClass="card">
+        <padding>
+            <Insets top="12.0" right="20.0" bottom="12.0" left="20.0"/>
+        </padding>
+
+        <Label fx:id="lblTituloCartelera" text="Cartelera del Ciclo de Cine" styleClass="card-title"/>
+
+        <HBox spacing="8.0">
+            <TextField fx:id="txtPeliculaTitulo" promptText="Título de película *" HBox.hgrow="ALWAYS"/>
+            <TextField fx:id="txtPeliculaDirector" promptText="Director *" prefWidth="170.0"/>
+            <TextField fx:id="txtPeliculaDuracion" promptText="Duración (min) *" prefWidth="120.0"/>
+            <TextField fx:id="txtPeliculaOrden" promptText="Orden *" prefWidth="75.0"/>
+            <Button text="Agregar película" onAction="#agregarPeliculaACartelera" styleClass="btn-primary"/>
+        </HBox>
+
+        <TableView fx:id="tablaCartelera" VBox.vgrow="ALWAYS">
+            <columns>
+                <TableColumn fx:id="colOrdenPelicula" text="Orden" prefWidth="65.0"/>
+                <TableColumn fx:id="colTituloPelicula" text="Título" prefWidth="280.0"/>
+                <TableColumn fx:id="colDirectorPelicula" text="Director" prefWidth="220.0"/>
+                <TableColumn fx:id="colDuracionPelicula" text="Duración (min)" prefWidth="115.0"/>
+            </columns>
+            <columnResizePolicy>
+                <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
+            </columnResizePolicy>
+        </TableView>
+    </VBox>
+
+</VBox>

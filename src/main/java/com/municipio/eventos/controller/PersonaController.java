@@ -13,6 +13,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableView;
 import javafx.scene.control.TextField;
+import javafx.scene.control.TextFormatter;
 import javafx.scene.control.cell.PropertyValueFactory;
 
 import java.util.NoSuchElementException;
@@ -64,6 +65,7 @@ public class PersonaController {
         configurarFiltroBusqueda();
         recargarTabla();
         limpiarFormulario();
+        configurarFiltrosEntrada();
     }
 
     private void configurarTabla() {
@@ -81,6 +83,34 @@ public class PersonaController {
                 cargarPersonaEnFormulario(actual);
             }
         });
+    }
+        private void configurarFiltrosEntrada() {
+        // Nombre: solo letras, espacios y caracteres propios del español (sin números)
+        txtNombre.setTextFormatter(new TextFormatter<>(change -> {
+            String nuevoTexto = change.getControlNewText();
+            if (nuevoTexto.matches("[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ\\s'-]*")) {
+                return change;
+            }
+            return null;
+        }));
+
+        // DNI: solo dígitos, 8 caracteres
+        txtDni.setTextFormatter(new TextFormatter<>(change -> {
+            String nuevoTexto = change.getControlNewText();
+            if (nuevoTexto.matches("\\d{0,8}")) {
+                return change;
+            }
+            return null;
+        }));
+
+        // Teléfono: solo dígitos, máximo 12 caracteres
+        txtTelefono.setTextFormatter(new TextFormatter<>(change -> {
+            String nuevoTexto = change.getControlNewText();
+            if (nuevoTexto.matches("\\d{0,12}")) {
+                return change;
+            }
+            return null;
+        }));
     }
 
     private void configurarFiltroBusqueda() {
@@ -118,6 +148,20 @@ public class PersonaController {
         String dni = txtDni.getText() == null ? "" : txtDni.getText().trim();
         String telefono = txtTelefono.getText() == null ? "" : txtTelefono.getText().trim();
         String email = txtEmail.getText() == null ? "" : txtEmail.getText().trim();
+
+        if (nombre.isEmpty() || nombre.matches(".*\\d.*")) {
+            mostrarErrorFormulario("El nombre es obligatorio y no puede contener números.");
+            return;
+        }
+        if (dni.length() != 8) {
+            mostrarErrorFormulario("El DNI debe tener exactamente 8 dígitos.");
+            return;
+        }
+        if (telefono.length() < 8 || telefono.length() > 12) {
+            mostrarErrorFormulario("El teléfono debe tener entre 8 y 12 dígitos.");
+            return;
+        }
+
 
         try {
             if (personaSeleccionada == null) {
