@@ -5,59 +5,60 @@
 <?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.RadioButton?>
-<?import javafx.scene.control.Separator?>
 <?import javafx.scene.control.TableColumn?>
 <?import javafx.scene.control.TableView?>
 <?import javafx.scene.control.TextField?>
+<?import javafx.scene.control.TitledPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.Region?>
 <?import javafx.scene.layout.VBox?>
 
-<HBox xmlns="http://javafx.com/javafx/21"
+<VBox xmlns="http://javafx.com/javafx/21"
       xmlns:fx="http://javafx.com/fxml/1"
       fx:controller="com.municipio.eventos.controller.ParticipacionController"
-      spacing="20.0">
+      spacing="14.0">
 
-    <!-- Panel izquierdo: Formulario de inscripción / asignación de rol -->
-    <VBox spacing="12.0" prefWidth="360.0" minWidth="340.0" styleClass="card">
+    <!-- Panel superior desplegable (se esconde/muestra con la flecha) -->
+    <TitledPane text="Registrar participación" expanded="false" animated="true" styleClass="card">
+        <content>
+            <VBox spacing="12.0">
+                <padding>
+                    <Insets top="14.0" right="18.0" bottom="14.0" left="18.0"/>
+                </padding>
+
+                <HBox spacing="14.0" alignment="TOP_LEFT">
+                    <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+                        <Label text="Evento *" styleClass="field-label"/>
+                        <ComboBox fx:id="cmbEvento" maxWidth="Infinity" promptText="Seleccione un evento..."/>
+                        <Label fx:id="lblInfoEvento" wrapText="true" style="-fx-font-size: 11px; -fx-text-fill: #64748b;"/>
+                    </VBox>
+
+                    <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+                        <Label text="Persona *" styleClass="field-label"/>
+                        <ComboBox fx:id="cmbPersona" maxWidth="Infinity" promptText="Seleccione una persona..."/>
+                    </VBox>
+
+                    <VBox spacing="4.0" prefWidth="230.0" minWidth="200.0">
+                        <Label text="Rol en el evento *" styleClass="field-label"/>
+                        <ComboBox fx:id="cmbRol" maxWidth="Infinity"/>
+                        <Label fx:id="lblAyudaRol" wrapText="true" style="-fx-font-size: 11px; -fx-text-fill: #64748b;"/>
+                    </VBox>
+                </HBox>
+
+                <HBox spacing="10.0" alignment="CENTER_LEFT">
+                    <Label fx:id="lblMensajeEstado" wrapText="true" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+                    <Button text="Refrescar listas" onAction="#cargarCombosMaestros" styleClass="btn-secondary"/>
+                    <Button fx:id="btnRegistrar" text="Confirmar registro"
+                            onAction="#registrarParticipacion" styleClass="btn-primary"/>
+                </HBox>
+            </VBox>
+        </content>
+    </TitledPane>
+
+    <!-- Panel inferior: Tabla a ancho completo (igual que Calendario) -->
+    <VBox spacing="12.0" VBox.vgrow="ALWAYS" styleClass="card">
         <padding>
-            <Insets top="20.0" right="20.0" bottom="20.0" left="20.0"/>
-        </padding>
-
-        <Label text="Registrar participación" styleClass="card-title"/>
-
-        <VBox spacing="4.0">
-            <Label text="Evento *" styleClass="field-label"/>
-            <ComboBox fx:id="cmbEvento" maxWidth="Infinity" promptText="Seleccione un evento..."/>
-            <Label fx:id="lblInfoEvento" wrapText="true" style="-fx-font-size: 11px; -fx-text-fill: #64748b;"/>
-        </VBox>
-
-        <VBox spacing="4.0">
-            <Label text="Persona *" styleClass="field-label"/>
-            <ComboBox fx:id="cmbPersona" maxWidth="Infinity" promptText="Seleccione una persona..."/>
-        </VBox>
-
-        <VBox spacing="4.0">
-            <Label text="Rol en el evento *" styleClass="field-label"/>
-            <ComboBox fx:id="cmbRol" maxWidth="Infinity"/>
-            <Label fx:id="lblAyudaRol" wrapText="true" style="-fx-font-size: 11px; -fx-text-fill: #64748b;"/>
-        </VBox>
-
-        <Separator/>
-
-        <Label fx:id="lblMensajeEstado" wrapText="true" minHeight="40.0"/>
-
-        <Button fx:id="btnRegistrar" text="Confirmar registro" maxWidth="Infinity"
-                onAction="#registrarParticipacion" styleClass="btn-primary"/>
-
-        <Button text="Refrescar listas de eventos y personas" maxWidth="Infinity"
-                onAction="#cargarCombosMaestros" styleClass="btn-secondary"/>
-    </VBox>
-
-    <!-- Panel derecho: Listado y baja de participaciones -->
-    <VBox spacing="12.0" HBox.hgrow="ALWAYS" styleClass="card">
-        <padding>
-            <Insets top="20.0" right="20.0" bottom="20.0" left="20.0"/>
+            <Insets top="18.0" right="20.0" bottom="18.0" left="20.0"/>
         </padding>
 
         <HBox spacing="12.0" alignment="CENTER_LEFT">
@@ -67,20 +68,20 @@
         </HBox>
 
         <HBox spacing="10.0" alignment="CENTER_LEFT">
-            <ComboBox fx:id="cmbFiltroEvento" prefWidth="260.0" promptText="Filtrar por evento..."/>
-            <ComboBox fx:id="cmbFiltroPersona" prefWidth="260.0" promptText="Filtrar por persona..."/>
+            <ComboBox fx:id="cmbFiltroEvento" prefWidth="300.0" promptText="Filtrar por evento..."/>
+            <ComboBox fx:id="cmbFiltroPersona" prefWidth="300.0" promptText="Filtrar por persona..."/>
             <TextField fx:id="txtBuscar" promptText="Buscar por persona, DNI, rol o estado..." HBox.hgrow="ALWAYS"/>
-            <Button text="Actualizar" onAction="#recargarTabla" styleClass="btn-secondary"/>
+            <Button text="Actualizar" minWidth="95.0" onAction="#recargarTabla" styleClass="btn-secondary"/>
         </HBox>
 
         <TableView fx:id="tablaParticipaciones" VBox.vgrow="ALWAYS">
             <columns>
-                <TableColumn fx:id="colEvento" text="Evento" prefWidth="190.0"/>
-                <TableColumn fx:id="colFechaEvento" text="Fecha evento" prefWidth="120.0"/>
-                <TableColumn fx:id="colEstadoEvento" text="Estado evento" prefWidth="125.0"/>
-                <TableColumn fx:id="colPersona" text="Persona" prefWidth="190.0"/>
-                <TableColumn fx:id="colDni" text="DNI" prefWidth="95.0"/>
-                <TableColumn fx:id="colRol" text="Rol" prefWidth="120.0"/>
+                <TableColumn fx:id="colEvento" text="Evento" prefWidth="220.0"/>
+                <TableColumn fx:id="colFechaEvento" text="Fecha evento" prefWidth="140.0"/>
+                <TableColumn fx:id="colEstadoEvento" text="Estado evento" prefWidth="140.0"/>
+                <TableColumn fx:id="colPersona" text="Persona" prefWidth="210.0"/>
+                <TableColumn fx:id="colDni" text="DNI" prefWidth="105.0"/>
+                <TableColumn fx:id="colRol" text="Rol" prefWidth="135.0"/>
             </columns>
             <columnResizePolicy>
                 <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
@@ -96,4 +97,4 @@
         </HBox>
     </VBox>
 
-</HBox>
+</VBox>

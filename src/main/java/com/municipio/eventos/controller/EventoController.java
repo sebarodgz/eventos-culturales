@@ -1,5 +1,6 @@
 package com.municipio.eventos.controller;
-
+import javafx.scene.control.DateCell;
+import javafx.scene.control.TextFormatter;
 import com.municipio.eventos.model.entity.CicloCine;
 import com.municipio.eventos.model.entity.Concierto;
 import com.municipio.eventos.model.entity.Evento;
@@ -173,7 +174,7 @@ public class EventoController {
         configurarTablaEventos();
         configurarTablaCartelera();
         configurarFiltros();
-
+        configurarFiltrosEntrada();
         actualizarPanelEspecifico();
         ocultarCartelera();
         recargarTabla();
@@ -369,9 +370,15 @@ public class EventoController {
 
         String nombre = txtNombre.getText() == null ? "" : txtNombre.getText().trim();
         LocalDate fecha = dpFechaInicio.getValue();
+
         if (fecha == null) {
             throw new IllegalArgumentException("Debe seleccionar una fecha de inicio");
         }
+
+        if (fecha.isBefore(LocalDate.now())) {
+            throw new IllegalArgumentException("La fecha de inicio no puede ser anterior a hoy.");
+        }
+
 
         LocalTime hora = parsearHora(txtHoraInicio.getText());
         LocalDateTime fechaInicio = LocalDateTime.of(fecha, hora);
@@ -663,4 +670,56 @@ public class EventoController {
         lblMensajeEstado.setText("");
         lblMensajeEstado.getStyleClass().removeAll("msg-ok", "msg-error");
     }
+        private void configurarFiltrosEntrada() {
+        // 1. DatePicker: bloquear días anteriores a hoy en el calendario
+        dpFechaInicio.setDayCellFactory(picker -> new DateCell() {
+            @Override
+            public void updateItem(LocalDate date, boolean empty) {
+                super.updateItem(date, empty);
+                if (date != null && date.isBefore(LocalDate.now())) {
+                    setDisable(true);
+                    setStyle("-fx-background-color: #f1f5f9; -fx-text-fill: #94a3b8;");
+                }
+            }
+        });
+
+        // 2. DatePicker editor: no permitir letras (solo dígitos y '/')
+        dpFechaInicio.getEditor().setTextFormatter(new TextFormatter<>(change -> {
+            String nuevoTexto = change.getControlNewText();
+            if (nuevoTexto.matches("[0-9/]{0,10}")) {
+                return change;
+            }
+            return null;
+        }));
+
+        // 3. Hora: solo dígitos y ':', máximo 5 caracteres (HH:mm)
+        txtHoraInicio.setTextFormatter(new TextFormatter<>(change -> {
+            String nuevoTexto = change.getControlNewText();
+            if (nuevoTexto.matches("[0-9:]{0,5}")) {
+                return change;
+            }
+            return null;
+        }));
+
+        // 4. Campos numéricos: solo dígitos
+        aplicarFiltroSoloEnteros(txtDuracionMinutos);
+        aplicarFiltroSoloEnteros(txtCupoMaximo);
+        aplicarFiltroSoloEnteros(txtCantidadStands);
+        aplicarFiltroSoloEnteros(txtPeliculaDuracion);
+        aplicarFiltroSoloEnteros(txtPeliculaOrden);
+    }
+
+    private void aplicarFiltroSoloEnteros(TextField campo) {
+        if (campo == null) {
+            return;
+        }
+        campo.setTextFormatter(new TextFormatter<>(change -> {
+            String nuevoTexto = change.getControlNewText();
+            if (nuevoTexto.matches("\\d*")) {
+                return change;
+            }
+            return null;
+        }));
+    }
+
 }
