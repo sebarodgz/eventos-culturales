@@ -6,7 +6,7 @@
 <?import javafx.scene.control.TableColumn?>
 <?import javafx.scene.control.TableView?>
 <?import javafx.scene.control.TextField?>
-<?import javafx.scene.control.TitledPane?>
+<?import javafx.scene.layout.FlowPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
 
@@ -15,68 +15,67 @@
       fx:controller="com.municipio.eventos.controller.PersonaController"
       spacing="12.0">
 
-    <!-- Panel superior desplegable -->
-    <TitledPane text="Formulario de persona" expanded="false" animated="true" styleClass="card">
-        <content>
-            <VBox spacing="10.0">
-                <padding>
-                    <Insets top="12.0" right="16.0" bottom="12.0" left="16.0"/>
-                </padding>
+    <!-- Panel superior -->
+    <VBox spacing="10.0" styleClass="card">
+        <padding>
+            <Insets top="12.0" right="16.0" bottom="12.0" left="16.0"/>
+        </padding>
 
-                <Label fx:id="lblModoFormulario" text="Nueva persona" styleClass="card-title"/>
+        <Label text="Formulario de persona" styleClass="card-title" wrapText="true"/>
 
-                <HBox spacing="12.0">
-                    <VBox spacing="4.0" HBox.hgrow="ALWAYS">
-                        <Label text="Nombre completo *" styleClass="field-label"/>
-                        <TextField fx:id="txtNombre" promptText="Ej: María López"/>
-                    </VBox>
-                    <VBox spacing="4.0" prefWidth="170.0">
-                        <Label text="DNI (8 dígitos) *" styleClass="field-label"/>
-                        <TextField fx:id="txtDni" promptText="Ej: 38456123"/>
-                    </VBox>
-                    <VBox spacing="4.0" prefWidth="170.0">
-                        <Label text="Teléfono (8-12 díg.) *" styleClass="field-label"/>
-                        <TextField fx:id="txtTelefono" promptText="Ej: 3764123456"/>
-                    </VBox>
-                    <VBox spacing="4.0" HBox.hgrow="ALWAYS">
-                        <Label text="Email" styleClass="field-label"/>
-                        <TextField fx:id="txtEmail" promptText="Ej: maria@email.com"/>
-                    </VBox>
-                </HBox>
+        <Label fx:id="lblModoFormulario" text="Nueva persona" styleClass="field-label" wrapText="true"/>
 
-                <HBox spacing="8.0" alignment="CENTER_LEFT">
-                    <Label fx:id="lblMensajeEstado" wrapText="true" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
-                    <Button fx:id="btnEliminar" text="Eliminar" disable="true"
-                            onAction="#eliminarPersona" styleClass="btn-danger"/>
-                    <Button text="Nuevo" onAction="#limpiarFormulario" styleClass="btn-secondary"/>
-                    <Button fx:id="btnGuardar" text="Guardar" onAction="#guardarPersona" styleClass="btn-primary"/>
-                </HBox>
+        <HBox spacing="12.0">
+            <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+                <Label text="Nombre completo *" styleClass="field-label"/>
+                <TextField fx:id="txtNombre" promptText="María López"/>
             </VBox>
-        </content>
-    </TitledPane>
+            <VBox spacing="4.0" prefWidth="170.0">
+                <Label text="DNI (8 dígitos) *" styleClass="field-label"/>
+                <TextField fx:id="txtDni" promptText="38456123"/>
+            </VBox>
+            <VBox spacing="4.0" prefWidth="170.0">
+                <Label text="Teléfono *" styleClass="field-label"/>
+                <TextField fx:id="txtTelefono" promptText="3764123456"/>
+                <Label text="Entre 8 y 12 dígitos, sin espacios." styleClass="ayuda-campo" wrapText="true"/>
+            </VBox>
+            <VBox spacing="4.0" HBox.hgrow="ALWAYS">
+                <Label text="Correo electrónico *" styleClass="field-label"/>
+                <TextField fx:id="txtEmail" promptText="maria@ejemplo.ar"/>
+            </VBox>
+        </HBox>
+
+        <HBox spacing="8.0" alignment="CENTER_LEFT">
+            <Label fx:id="lblMensajeEstado" wrapText="true" HBox.hgrow="ALWAYS" maxWidth="Infinity"/>
+            <Button text="Nueva persona" onAction="#limpiarFormulario" styleClass="btn-secondary"/>
+            <Button fx:id="btnGuardar" text="Guardar" onAction="#guardarPersona" styleClass="btn-primary"/>
+        </HBox>
+    </VBox>
 
     <!-- Tabla a ancho completo -->
-    <VBox spacing="12.0" VBox.vgrow="ALWAYS" styleClass="card">
+    <VBox spacing="12.0" styleClass="card">
         <padding>
             <Insets top="16.0" right="20.0" bottom="16.0" left="20.0"/>
         </padding>
 
         <HBox spacing="10.0" alignment="CENTER_LEFT">
             <Label text="Personas registradas" styleClass="card-title"/>
-            <TextField fx:id="txtBuscar" promptText="Buscar por nombre, DNI o email..." HBox.hgrow="ALWAYS"/>
+            <TextField fx:id="txtBuscar" promptText="María" accessibleText="Buscar por nombre, DNI o correo electrónico" HBox.hgrow="ALWAYS"/>
             <Button text="Actualizar" minWidth="95.0" onAction="#recargarTabla" styleClass="btn-secondary"/>
         </HBox>
 
-        <TableView fx:id="tablaPersonas" VBox.vgrow="ALWAYS">
+        <FlowPane fx:id="controlesPaginacion" hgap="8.0" vgap="6.0" alignment="CENTER_LEFT"
+                  styleClass="paginacion"/>
+        <TableView fx:id="tablaPersonas" minHeight="90.0">
             <columns>
-                <TableColumn fx:id="colId" text="ID" prefWidth="55.0"/>
+                <TableColumn fx:id="colId" text="N.º" prefWidth="55.0"/>
                 <TableColumn fx:id="colNombre" text="Nombre completo" prefWidth="240.0"/>
                 <TableColumn fx:id="colDni" text="DNI" prefWidth="120.0"/>
                 <TableColumn fx:id="colTelefono" text="Teléfono" prefWidth="140.0"/>
-                <TableColumn fx:id="colEmail" text="Email" prefWidth="240.0"/>
+                <TableColumn fx:id="colEmail" text="Correo electrónico" prefWidth="240.0"/>
             </columns>
             <columnResizePolicy>
-                <TableView fx:constant="CONSTRAINED_RESIZE_POLICY"/>
+                <TableView fx:constant="CONSTRAINED_RESIZE_POLICY_FLEX_LAST_COLUMN"/>
             </columnResizePolicy>
         </TableView>
     </VBox>

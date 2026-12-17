@@ -13,6 +13,7 @@ import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
 import javafx.fxml.FXML;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
@@ -65,6 +66,8 @@ public class ParticipacionController {
     @FXML
     private TextField txtBuscar;
     @FXML
+    private FlowPane controlesPaginacion;
+    @FXML
     private TableView<ParticipacionEvento> tablaParticipaciones;
     @FXML
     private TableColumn<ParticipacionEvento, String> colEvento;
@@ -86,6 +89,7 @@ public class ParticipacionController {
 
     private final ObservableList<ParticipacionEvento> listaParticipaciones = FXCollections.observableArrayList();
     private FilteredList<ParticipacionEvento> listaFiltrada;
+    private TablaPaginada<ParticipacionEvento> paginacion;
     private List<Evento> cacheEventos = new ArrayList<>();
 
     @FXML
@@ -105,7 +109,8 @@ public class ParticipacionController {
                 if (evento == null) {
                     return "";
                 }
-                return "#" + evento.getId() + " - " + evento.getNombre() + " [" + evento.getEstado().name() + "]";
+                return "#" + evento.getId() + " · " + evento.getNombre() + " · "
+                        + TextoVista.etiqueta(evento.getEstado());
             }
 
             @Override
@@ -137,6 +142,7 @@ public class ParticipacionController {
 
     private void configurarControlesFormulario() {
         cmbRol.setItems(FXCollections.observableArrayList(RolPersona.values()));
+        TextoVista.presentarOpciones(cmbRol);
         cmbRol.getSelectionModel().select(RolPersona.PARTICIPANTE);
 
         cmbEvento.valueProperty().addListener((obs, viejo, nuevo) -> actualizarInfoEvento(nuevo));
@@ -174,7 +180,10 @@ public class ParticipacionController {
             }
         });
 
-        txtBuscar.textProperty().addListener((obs, viejo, nuevo) -> aplicarFiltroTexto());
+        txtBuscar.textProperty().addListener((obs, viejo, nuevo) -> {
+            aplicarFiltroTexto();
+            paginacion.primeraPagina();
+        });
     }
 
     private void configurarTabla() {
@@ -197,24 +206,24 @@ public class ParticipacionController {
         colFechaEvento.setCellValueFactory(cell ->
                 new SimpleStringProperty(cell.getValue().getEvento().getFechaInicio().format(FORMATO_FECHA_HORA)));
         colEstadoEvento.setCellValueFactory(cell ->
-                new SimpleStringProperty(cell.getValue().getEvento().getEstado().name()));
+                new SimpleStringProperty(TextoVista.etiqueta(cell.getValue().getEvento().getEstado())));
         colPersona.setCellValueFactory(cell ->
                 new SimpleStringProperty(cell.getValue().getPersona().getNombreCompleto()));
         colDni.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getPersona().getDni()));
-        colRol.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getRol().name()));
+        colRol.setCellValueFactory(cell -> new SimpleStringProperty(TextoVista.etiqueta(cell.getValue().getRol())));
+        colFechaEvento.setComparator(java.util.Comparator.comparing(
+                fecha -> java.time.LocalDateTime.parse(fecha, FORMATO_FECHA_HORA)));
 
         listaFiltrada = new FilteredList<>(listaParticipaciones, p -> true);
-        tablaParticipaciones.setItems(listaFiltrada);
+        paginacion = new TablaPaginada<>(tablaParticipaciones, listaFiltrada, controlesPaginacion);
+        paginacion.agregarAcciones(null, p -> eliminarParticipaciones(List.of(p)), "El evento, la persona y el rol de un registro existente son fijos.");
 
         tablaParticipaciones.getSelectionModel().getSelectedItems().addListener(
                 (ListChangeListener<ParticipacionEvento>) cambio -> {
                     int cantidad = tablaParticipaciones.getSelectionModel().getSelectedItems().size();
-                    btnEliminarParticipacion.setDisable(cantidad == 0);
-                    if (cantidad <= 1) {
-                        btnEliminarParticipacion.setText("Eliminar participación");
-                    } else {
-                        btnEliminarParticipacion.setText("Eliminar seleccionadas (" + cantidad + ")");
-                    }
+                    btnEliminarParticipacion.setVisible(cantidad > 1);
+                    btnEliminarParticipacion.setManaged(cantidad > 1);
+                    btnEliminarParticipacion.setText("Eliminar seleccionadas (" + cantidad + ")");
                 });
     }
 
@@ -284,7 +293,7 @@ public class ParticipacionController {
             return;
         }
 
-        String estado = evento.getEstado().name();
+        String estado = TextoVista.etiqueta(evento.getEstado());
         String inscripcion = Boolean.TRUE.equals(evento.getRequiereInscripcion())
                 ? "Requiere inscripción" : "Evento abierto (sin inscripción)";
         int inscritos = evento.obtenerParticipantes().size();
@@ -293,7 +302,7 @@ public class ParticipacionController {
                 : inscritos + " / " + evento.getCupoMaximo() + " lugares";
 
         String aviso = (evento.getEstado() != EstadoEvento.CONFIRMADO)
-                ? " · Nota: debe estar CONFIRMADO para inscribir participantes."
+                ? " · El evento debe estar confirmado para inscribir participantes."
                 : "";
 
         lblInfoEvento.setText("Estado: " + estado + " · " + inscripcion + " · Cupo: " + cupo + aviso);
@@ -305,9 +314,9 @@ public class ParticipacionController {
             return;
         }
         if (rol == RolPersona.PARTICIPANTE) {
-            lblAyudaRol.setText("Inscripción de asistente: requiere evento CONFIRMADO, con inscripción habilitada y cupo.");
+            lblAyudaRol.setText("La inscripción requiere un evento confirmado, con inscripción habilitada y cupo disponible.");
         } else {
-            lblAyudaRol.setText("Asignación de rol (" + rol.name() + "): vincula a la persona al evento con ese rol.");
+            lblAyudaRol.setText("La persona queda vinculada al evento con el rol elegido.");
         }
     }
 
@@ -339,16 +348,16 @@ public class ParticipacionController {
                 registrado = eventoService.asociarPersona(evento.getId(), persona.getId(), rol);
             }
 
-            if (registrado) {
-                mostrarExito("Registro guardado: " + persona.getNombreCompleto() + " como " + rol.name() + ".");
-            } else {
-                mostrarError("La persona ya estaba registrada con ese rol en el evento.");
-            }
-
             rbFiltrarPorEvento.setSelected(true);
             cargarCombosMaestros();
             restaurarSeleccionEvento(cmbFiltroEvento, evento);
             recargarTabla();
+            if (!registrado) {
+                mostrarError("La persona ya estaba registrada con ese rol en el evento.");
+            } else if (lblMensajeEstado.getText().isEmpty()) {
+                mostrarExito("Registro guardado para " + persona.getNombreCompleto() + " con el rol «"
+                        + TextoVista.etiqueta(rol) + "».");
+            }
         } catch (IllegalArgumentException | IllegalStateException | NoSuchElementException ex) {
             mostrarError(ex.getMessage());
         } catch (RuntimeException ex) {
@@ -358,8 +367,10 @@ public class ParticipacionController {
 
     @FXML
     public void eliminarSeleccionadas() {
-        List<ParticipacionEvento> seleccionadas =
-                new ArrayList<>(tablaParticipaciones.getSelectionModel().getSelectedItems());
+        eliminarParticipaciones(List.copyOf(tablaParticipaciones.getSelectionModel().getSelectedItems()));
+    }
+
+    private void eliminarParticipaciones(List<ParticipacionEvento> seleccionadas) {
         if (seleccionadas.isEmpty()) {
             return;
         }
@@ -369,11 +380,12 @@ public class ParticipacionController {
         if (seleccionadas.size() == 1) {
             ParticipacionEvento p = seleccionadas.get(0);
             confirmacion.setHeaderText("¿Eliminar la participación de "
-                    + p.getPersona().getNombreCompleto() + " (" + p.getRol().name() + ")?");
+                    + p.getPersona().getNombreCompleto() + " (" + TextoVista.etiqueta(p.getRol()) + ") en «"
+                    + p.getEvento().getNombre() + "»?");
         } else {
             confirmacion.setHeaderText("¿Eliminar las " + seleccionadas.size() + " participaciones seleccionadas?");
         }
-        confirmacion.setContentText("Se liberará el cupo correspondiente en el evento.");
+        confirmacion.setContentText("Si se trata de una inscripción, se liberará un lugar en el evento.");
 
         Optional<ButtonType> respuesta = confirmacion.showAndWait();
         if (respuesta.isEmpty() || respuesta.get() != ButtonType.OK) {
@@ -449,7 +461,8 @@ public class ParticipacionController {
                     || dni.contains(texto)
                     || evento.contains(texto)
                     || rol.contains(texto)
-                    || estado.contains(texto);
+                    || estado.contains(texto)
+                    || TextoVista.etiqueta(p.getEvento().getEstado()).toLowerCase().contains(texto);
         });
     }
 

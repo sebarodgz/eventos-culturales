@@ -23,7 +23,7 @@ public class Taller extends Evento {
     public Taller(Long id, String nombre, LocalDateTime fechaInicio,
                   Integer duracionEstimadaMinutos, Boolean requiereInscripcion,
                   Integer cupoMaximo, Modalidad modalidad) {
-        super(id, nombre, fechaInicio, duracionEstimadaMinutos, requiereInscripcion,
+        super(id, nombre, fechaInicio, duracionEstimadaMinutos, exigirInscripcion(requiereInscripcion),
                 exigirCupoMaximo(cupoMaximo));
         this.modalidad = validarModalidad(modalidad);
     }
@@ -46,6 +46,18 @@ public class Taller extends Evento {
     @Override
     public void setCupoMaximo(Integer cupoMaximo) {
         super.setCupoMaximo(exigirCupoMaximo(cupoMaximo));
+    }
+
+    @Override
+    public void setRequiereInscripcion(Boolean requiereInscripcion) {
+        super.setRequiereInscripcion(exigirInscripcion(requiereInscripcion));
+    }
+
+    private static Boolean exigirInscripcion(Boolean requiereInscripcion) {
+        if (!Boolean.TRUE.equals(requiereInscripcion)) {
+            throw new IllegalArgumentException("Los talleres requieren inscripción previa");
+        }
+        return true;
     }
 
     private static Integer exigirCupoMaximo(Integer cupoMaximo) {

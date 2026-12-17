@@ -4,6 +4,7 @@
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.Separator?>
+<?import javafx.scene.control.ScrollPane?>
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.StackPane?>
 <?import javafx.scene.layout.VBox?>
@@ -15,7 +16,7 @@
 
     <!-- Menú lateral de navegación -->
     <left>
-        <VBox spacing="8.0" prefWidth="230.0" styleClass="sidebar">
+        <VBox spacing="8.0" prefWidth="198.0" styleClass="sidebar">
             <padding>
                 <Insets top="24.0" right="16.0" bottom="24.0" left="16.0"/>
             </padding>
@@ -52,17 +53,19 @@
                     <padding>
                         <Insets top="18.0" right="28.0" bottom="16.0" left="28.0"/>
                     </padding>
-                    <Label fx:id="lblTituloSeccion" text="Gestión de Eventos Culturales" styleClass="page-title"/>
-                    <Label fx:id="lblSubtituloSeccion" text="Administración municipal" styleClass="page-subtitle"/>
+                    <Label fx:id="lblTituloSeccion" text="Gestión de Eventos Culturales" styleClass="page-title" wrapText="true"/>
+                    <Label fx:id="lblSubtituloSeccion" text="Administración municipal" styleClass="page-subtitle" wrapText="true"/>
                 </VBox>
             </top>
 
             <center>
-                <StackPane fx:id="contenedorCentral">
-                    <padding>
-                        <Insets top="20.0" right="28.0" bottom="24.0" left="28.0"/>
-                    </padding>
-                </StackPane>
+                <ScrollPane fx:id="scrollContenido" fitToWidth="true" pannable="false" styleClass="contenido-scroll">
+                    <StackPane fx:id="contenedorCentral" alignment="TOP_LEFT">
+                        <padding>
+                            <Insets top="16.0" right="18.0" bottom="20.0" left="18.0"/>
+                        </padding>
+                    </StackPane>
+                </ScrollPane>
             </center>
         </BorderPane>
     </center>

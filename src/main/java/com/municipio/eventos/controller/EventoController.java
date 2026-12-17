@@ -22,6 +22,7 @@ import javafx.collections.ListChangeListener;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
 import javafx.fxml.FXML;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
@@ -43,7 +44,6 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.NoSuchElementException;
-import java.util.Optional;
 
 public class EventoController {
 
@@ -73,6 +73,10 @@ public class EventoController {
     private CheckBox chkRequiereInscripcion;
     @FXML
     private TextField txtCupoMaximo;
+    @FXML
+    private Label lblCupoMaximo;
+    @FXML
+    private Label lblAyudaCupo;
 
     // Paneles específicos por subclase
     @FXML
@@ -107,13 +111,15 @@ public class EventoController {
     @FXML
     private Button btnGuardar;
     @FXML
-    private Button btnEliminar;
+    private Button btnEliminarSeleccionados;
 
     // Filtros y tabla principal de eventos
     @FXML
     private TextField txtBuscar;
     @FXML
     private ComboBox<String> cmbFiltroEstado;
+    @FXML
+    private FlowPane controlesPaginacion;
     @FXML
     private TableView<Evento> tablaEventos;
     @FXML
@@ -166,10 +172,12 @@ public class EventoController {
     private final EventoService eventoService = new EventoService();
     private final ObservableList<Evento> listaEventos = FXCollections.observableArrayList();
     private FilteredList<Evento> listaFiltrada;
+    private TablaPaginada<Evento> paginacion;
     private Evento eventoSeleccionado;
 
     @FXML
     public void initialize() {
+        TextoVista.presentarFecha(dpFechaInicio);
         configurarCombos();
         configurarTablaEventos();
         configurarTablaCartelera();
@@ -187,6 +195,7 @@ public class EventoController {
         ));
         cmbTipoEvento.getSelectionModel().selectFirst();
         cmbTipoEvento.valueProperty().addListener((obs, viejo, nuevo) -> actualizarPanelEspecifico());
+        chkRequiereInscripcion.selectedProperty().addListener((obs, viejo, nuevo) -> actualizarAyudaCupo());
 
         cmbTipoEspacio.setItems(FXCollections.observableArrayList(TipoEspacio.values()));
         cmbTipoEntrada.setItems(FXCollections.observableArrayList(TipoEntrada.values()));
@@ -201,6 +210,12 @@ public class EventoController {
         }
         cmbFiltroEstado.setItems(opcionesFiltroEstado);
         cmbFiltroEstado.getSelectionModel().selectFirst();
+        TextoVista.presentarOpciones(cmbTipoEspacio);
+        TextoVista.presentarOpciones(cmbTipoEntrada);
+        TextoVista.presentarOpciones(cmbTipoArte);
+        TextoVista.presentarOpciones(cmbModalidad);
+        TextoVista.presentarOpciones(cmbNuevoEstado);
+        TextoVista.presentarOpciones(cmbFiltroEstado);
     }
 
     private void configurarTablaEventos() {
@@ -214,27 +229,40 @@ public class EventoController {
         colDuracion.setCellValueFactory(cell ->
                 new SimpleIntegerProperty(cell.getValue().getDuracionEstimadaMinutos()));
         colCupo.setCellValueFactory(cell -> new SimpleStringProperty(formatearCupo(cell.getValue())));
-        colEstado.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getEstado().name()));
+        colEstado.setCellValueFactory(cell -> new SimpleStringProperty(TextoVista.etiqueta(cell.getValue().getEstado())));
+        colFecha.setComparator(java.util.Comparator.comparing(fecha -> LocalDateTime.parse(fecha, FORMATO_FECHA_HORA)));
         colDetalle.setCellValueFactory(cell -> new SimpleStringProperty(obtenerResumenEspecifico(cell.getValue())));
 
         listaFiltrada = new FilteredList<>(listaEventos, e -> true);
-        tablaEventos.setItems(listaFiltrada);
+        paginacion = new TablaPaginada<>(tablaEventos, listaFiltrada, controlesPaginacion);
+        paginacion.agregarAcciones(this::editarFila, e -> eliminarEventos(List.of(e)), null);
 
         tablaEventos.getSelectionModel().getSelectedItems().addListener((ListChangeListener<Evento>) cambio -> {
             List<Evento> seleccionados = new ArrayList<>(tablaEventos.getSelectionModel().getSelectedItems());
+            boolean seleccionMultiple = seleccionados.size() > 1;
+            btnEliminarSeleccionados.setVisible(seleccionMultiple);
+            btnEliminarSeleccionados.setManaged(seleccionMultiple);
             if (seleccionados.isEmpty()) {
+                btnCambiarEstado.setDisable(eventoSeleccionado == null);
+                if (eventoSeleccionado == null) {
+                    lblModoFormulario.setText("Nuevo evento");
+                } else {
+                    lblModoFormulario.setText("Editando evento n.º " + eventoSeleccionado.getId());
+                    if (eventoSeleccionado instanceof CicloCine ciclo && !cardCartelera.isVisible()) {
+                        mostrarCartelera(ciclo);
+                    }
+                }
+                btnGuardar.setDisable(false);
                 return;
             }
             if (seleccionados.size() == 1) {
                 btnGuardar.setDisable(false);
                 cargarEventoEnFormulario(seleccionados.get(0));
             } else {
-                eventoSeleccionado = null;
                 ocultarCartelera();
                 lblModoFormulario.setText(seleccionados.size() + " eventos seleccionados");
                 btnGuardar.setDisable(true);
-                btnEliminar.setDisable(false);
-                btnEliminar.setText("Eliminar seleccionados (" + seleccionados.size() + ")");
+                btnEliminarSeleccionados.setText("Eliminar seleccionados (" + seleccionados.size() + ")");
                 btnCambiarEstado.setDisable(false);
             }
         });
@@ -272,6 +300,7 @@ public class EventoController {
 
             return coincideTexto && coincideEstado;
         });
+        paginacion.primeraPagina();
     }
 
     private void actualizarPanelEspecifico() {
@@ -282,12 +311,28 @@ public class EventoController {
         mostrarBloque(panelTaller, TIPO_TALLER.equals(tipo));
         mostrarBloque(panelCicloCine, TIPO_CICLO_CINE.equals(tipo));
 
-        if (TIPO_TALLER.equals(tipo)) {
+        boolean taller = TIPO_TALLER.equals(tipo);
+        chkRequiereInscripcion.setDisable(taller);
+        if (taller) {
             chkRequiereInscripcion.setSelected(true);
-            txtCupoMaximo.setPromptText("Obligatorio para talleres (ej: 25)");
-        } else {
-            txtCupoMaximo.setPromptText("Opcional (vacío = sin límite)");
         }
+        actualizarAyudaCupo();
+    }
+
+    private void actualizarAyudaCupo() {
+        boolean taller = TIPO_TALLER.equals(cmbTipoEvento.getValue());
+        lblCupoMaximo.setText(taller ? "Cupo máximo *" : "Cupo máximo");
+        lblAyudaCupo.setText(taller
+                ? "Los talleres requieren inscripción previa y un cupo máximo mayor que cero."
+                : chkRequiereInscripcion.isSelected()
+                        ? "Opcional. Dejalo vacío para admitir inscripciones sin límite de cupo."
+                        : "Opcional. El cupo se aplica si activás la inscripción previa.");
+    }
+
+    void editarFila(Evento evento) {
+        tablaEventos.getSelectionModel().clearSelection();
+        cargarEventoEnFormulario(evento);
+        TablaPaginada.enfocarFormulario(txtNombre);
     }
 
     private void mostrarBloque(VBox panel, boolean visible) {
@@ -304,7 +349,8 @@ public class EventoController {
         dpFechaInicio.setValue(evento.getFechaInicio().toLocalDate());
         txtHoraInicio.setText(evento.getFechaInicio().toLocalTime().format(FORMATO_HORA));
         txtDuracionMinutos.setText(String.valueOf(evento.getDuracionEstimadaMinutos()));
-        chkRequiereInscripcion.setSelected(Boolean.TRUE.equals(evento.getRequiereInscripcion()));
+        chkRequiereInscripcion.setSelected(evento instanceof Taller
+                || Boolean.TRUE.equals(evento.getRequiereInscripcion()));
         txtCupoMaximo.setText(evento.getCupoMaximo() == null ? "" : String.valueOf(evento.getCupoMaximo()));
 
         switch (evento) {
@@ -329,11 +375,9 @@ public class EventoController {
             ocultarCartelera();
         }
 
-        lblModoFormulario.setText("Editando evento ID #" + evento.getId());
+        lblModoFormulario.setText("Editando evento n.º " + evento.getId());
         btnGuardar.setText("Actualizar");
         btnGuardar.setDisable(false);
-        btnEliminar.setText("Eliminar evento");
-        btnEliminar.setDisable(false);
         limpiarMensajeEstado();
     }
 
@@ -348,7 +392,7 @@ public class EventoController {
                 Evento creado = eventoService.crearEvento(entidad);
                 recargarTabla();
                 limpiarFormulario();
-                mostrarExito("Evento creado correctamente (ID #" + creado.getId() + ").");
+                mostrarExito("Evento creado correctamente (n.º " + creado.getId() + ").");
             } else {
                 Evento actualizado = eventoService.actualizarEvento(eventoSeleccionado.getId(), entidad);
                 recargarTabla();
@@ -375,7 +419,9 @@ public class EventoController {
             throw new IllegalArgumentException("Debe seleccionar una fecha de inicio");
         }
 
-        if (fecha.isBefore(LocalDate.now())) {
+        if (fecha.isBefore(LocalDate.now())
+                && (eventoSeleccionado == null
+                    || !fecha.equals(eventoSeleccionado.getFechaInicio().toLocalDate()))) {
             throw new IllegalArgumentException("La fecha de inicio no puede ser anterior a hoy.");
         }
 
@@ -385,7 +431,9 @@ public class EventoController {
 
         Integer duracion = parsearEnteroPositivo(txtDuracionMinutos.getText(), "La duración estimada (minutos)");
         boolean requiereInscripcion = chkRequiereInscripcion.isSelected();
-        Integer cupoMaximo = parsearEnteroOpcional(txtCupoMaximo.getText(), "El cupo máximo");
+        Integer cupoMaximo = TIPO_TALLER.equals(tipo)
+                ? parsearEnteroPositivo(txtCupoMaximo.getText(), "El cupo máximo del taller")
+                : parsearEnteroOpcional(txtCupoMaximo.getText(), "El cupo máximo");
 
         return switch (tipo) {
             case TIPO_FERIA -> {
@@ -416,6 +464,9 @@ public class EventoController {
     @FXML
     public void cambiarEstadoEvento() {
         List<Evento> seleccionados = new ArrayList<>(tablaEventos.getSelectionModel().getSelectedItems());
+        if (seleccionados.isEmpty() && eventoSeleccionado != null) {
+            seleccionados.add(eventoSeleccionado);
+        }
         if (seleccionados.isEmpty()) {
             return;
         }
@@ -433,10 +484,11 @@ public class EventoController {
             recargarTabla();
             if (ids.size() == 1) {
                 seleccionarEventoPorId(ids.get(0));
-                mostrarExito("Estado actualizado a " + nuevoEstado.name() + ".");
+                mostrarExito("Estado actualizado a «" + TextoVista.etiqueta(nuevoEstado) + "».");
             } else {
                 limpiarFormulario();
-                mostrarExito("Estado actualizado a " + nuevoEstado.name() + " en " + ids.size() + " eventos.");
+                mostrarExito("Estado actualizado a «" + TextoVista.etiqueta(nuevoEstado) + "» en "
+                        + ids.size() + " eventos.");
             }
         } catch (RuntimeException ex) {
             mostrarErrorFormulario(ex.getMessage());
@@ -444,38 +496,44 @@ public class EventoController {
     }
 
     @FXML
-    public void eliminarEvento() {
-        List<Evento> seleccionados = new ArrayList<>(tablaEventos.getSelectionModel().getSelectedItems());
-        if (seleccionados.isEmpty()) {
-            return;
-        }
+    public void eliminarSeleccionados() {
+        eliminarEventos(List.copyOf(tablaEventos.getSelectionModel().getSelectedItems()));
+    }
 
-        Alert confirmacion = new Alert(Alert.AlertType.CONFIRMATION);
-        confirmacion.setTitle("Confirmar eliminación");
-        if (seleccionados.size() == 1) {
-            confirmacion.setHeaderText("¿Eliminar el evento \"" + seleccionados.get(0).getNombre() + "\"?");
-        } else {
-            confirmacion.setHeaderText("¿Eliminar los " + seleccionados.size() + " eventos seleccionados?");
-        }
-        confirmacion.setContentText("Se eliminarán también sus participaciones asociadas.");
-
-        Optional<ButtonType> respuesta = confirmacion.showAndWait();
-        if (respuesta.isEmpty() || respuesta.get() != ButtonType.OK) {
-            return;
-        }
-
+    private void eliminarEventos(List<Evento> eventos) {
         try {
-            for (Evento ev : seleccionados) {
-                eventoService.eliminarEvento(ev.getId());
+            if (confirmarYEliminar(eventoService, eventos)) {
+                recargarTabla();
+                if (eventoSeleccionado != null && eventos.stream()
+                        .anyMatch(evento -> evento.getId().equals(eventoSeleccionado.getId()))) {
+                    limpiarFormulario();
+                }
+                mostrarExito(eventos.size() == 1 ? "Evento eliminado correctamente."
+                        : eventos.size() + " eventos eliminados correctamente.");
             }
-            recargarTabla();
-            limpiarFormulario();
-            mostrarExito(seleccionados.size() == 1
-                    ? "Evento eliminado correctamente."
-                    : seleccionados.size() + " eventos eliminados correctamente.");
         } catch (RuntimeException ex) {
             mostrarErrorFormulario("No se pudo eliminar: " + ex.getMessage());
         }
+    }
+
+    static boolean confirmarYEliminar(EventoService servicio, List<Evento> eventos) {
+        if (eventos.isEmpty()) {
+            return false;
+        }
+        Alert confirmacion = new Alert(Alert.AlertType.CONFIRMATION);
+        confirmacion.setTitle("Confirmar eliminación");
+        Evento primero = eventos.getFirst();
+        confirmacion.setHeaderText(eventos.size() == 1
+                ? "¿Eliminar «" + primero.getNombre() + "» (evento " + primero.getId() + ")?"
+                : "¿Eliminar los " + eventos.size() + " eventos seleccionados?");
+        confirmacion.setContentText("También se eliminarán las participaciones y proyecciones asociadas.");
+        if (confirmacion.showAndWait().orElse(ButtonType.CANCEL) != ButtonType.OK) {
+            return false;
+        }
+        for (Evento evento : eventos) {
+            servicio.eliminarEvento(evento.getId());
+        }
+        return true;
     }
 
     @FXML
@@ -558,8 +616,6 @@ public class EventoController {
         lblModoFormulario.setText("Nuevo evento");
         btnGuardar.setText("Crear evento");
         btnGuardar.setDisable(false);
-        btnEliminar.setText("Eliminar evento");
-        btnEliminar.setDisable(true);
         btnCambiarEstado.setDisable(true);
         tablaEventos.getSelectionModel().clearSelection();
     }
@@ -577,7 +633,7 @@ public class EventoController {
         tablaEventos.getSelectionModel().clearSelection();
         for (Evento ev : listaEventos) {
             if (ev.getId().equals(id)) {
-                tablaEventos.getSelectionModel().select(ev);
+                paginacion.seleccionar(ev);
                 break;
             }
         }
@@ -640,10 +696,10 @@ public class EventoController {
 
     private String obtenerResumenEspecifico(Evento evento) {
         return switch (evento) {
-            case Feria f -> f.getCantidadStands() + " stands (" + f.getTipoEspacio() + ")";
-            case Concierto c -> "Entrada " + c.getTipoEntrada();
-            case Exposicion e -> "Arte: " + e.getTipoArte();
-            case Taller t -> "Modalidad " + t.getModalidad();
+            case Feria f -> f.getCantidadStands() + " stands · " + TextoVista.etiqueta(f.getTipoEspacio());
+            case Concierto c -> "Entrada " + TextoVista.etiqueta(c.getTipoEntrada()).toLowerCase();
+            case Exposicion e -> "Arte: " + TextoVista.etiqueta(e.getTipoArte());
+            case Taller t -> TextoVista.etiqueta(t.getModalidad());
             case CicloCine cc -> Boolean.TRUE.equals(cc.getTieneCharlaPosterior())
                     ? "Con charla posterior" : "Sin charla posterior";
             default -> "";

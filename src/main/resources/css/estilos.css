@@ -185,19 +185,22 @@
     -fx-background-color: #cbd5e1;
     -fx-opacity: 0.85;
 }
-.titled-pane > .title {
-    -fx-background-color: #ffffff;
-    -fx-font-weight: bold;
-    -fx-font-size: 13px;
-    -fx-padding: 6 12 6 12;
-    -fx-border-color: transparent transparent #e2e8f0 transparent;
+.contenido-scroll, .contenido-scroll > .viewport {
+    -fx-background-color: #f1f5f9;
+    -fx-background-insets: 0;
 }
 
-.titled-pane > .title > .arrow-button {
-    -fx-padding: 0 6 0 0;
+.ayuda-campo, .paginacion .label {
+    -fx-text-fill: #475569;
+    -fx-font-size: 12px;
 }
 
-.titled-pane > .content {
-    -fx-background-color: #ffffff;
-    -fx-border-color: transparent;
+.btn-fila {
+    -fx-font-size: 12px;
+    -fx-padding: 4 7 4 7;
+    -fx-min-height: 24px;
+}
+
+.table-view .column-header .label {
+    -fx-wrap-text: true;
 }
