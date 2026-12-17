@@ -6,6 +6,7 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
 import javafx.fxml.FXML;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.control.Alert;
 import javafx.scene.control.Button;
 import javafx.scene.control.ButtonType;
@@ -35,12 +36,12 @@ public class PersonaController {
     @FXML
     private Button btnGuardar;
     @FXML
-    private Button btnEliminar;
-    @FXML
     private Label lblModoFormulario;
     @FXML
     private Label lblMensajeEstado;
 
+    @FXML
+    private FlowPane controlesPaginacion;
     @FXML
     private TableView<Persona> tablaPersonas;
     @FXML
@@ -57,6 +58,7 @@ public class PersonaController {
     private final PersonaService personaService = new PersonaService();
     private final ObservableList<Persona> listaPersonas = FXCollections.observableArrayList();
     private FilteredList<Persona> listaFiltrada;
+    private TablaPaginada<Persona> paginacion;
     private Persona personaSeleccionada;
 
     @FXML
@@ -76,7 +78,8 @@ public class PersonaController {
         colEmail.setCellValueFactory(new PropertyValueFactory<>("email"));
 
         listaFiltrada = new FilteredList<>(listaPersonas, p -> true);
-        tablaPersonas.setItems(listaFiltrada);
+        paginacion = new TablaPaginada<>(tablaPersonas, listaFiltrada, controlesPaginacion);
+        paginacion.agregarAcciones(this::editarFila, this::eliminarPersona, null);
 
         tablaPersonas.getSelectionModel().selectedItemProperty().addListener((obs, anterior, actual) -> {
             if (actual != null) {
@@ -124,7 +127,14 @@ public class PersonaController {
                         || persona.getDni().contains(filtro)
                         || persona.getEmail().toLowerCase().contains(filtro);
             });
+            paginacion.primeraPagina();
         });
+    }
+
+    private void editarFila(Persona persona) {
+        tablaPersonas.getSelectionModel().clearSelection();
+        cargarPersonaEnFormulario(persona);
+        TablaPaginada.enfocarFormulario(txtNombre);
     }
 
     private void cargarPersonaEnFormulario(Persona persona) {
@@ -135,9 +145,8 @@ public class PersonaController {
         txtTelefono.setText(persona.getTelefono());
         txtEmail.setText(persona.getEmail());
 
-        lblModoFormulario.setText("Editando persona ID #" + persona.getId());
+        lblModoFormulario.setText("Editando persona n.º " + persona.getId());
         btnGuardar.setText("Actualizar");
-        btnEliminar.setDisable(false);
         limpiarMensajeEstado();
     }
 
@@ -153,7 +162,7 @@ public class PersonaController {
             mostrarErrorFormulario("El nombre es obligatorio y no puede contener números.");
             return;
         }
-        if (dni.length() != 8) {
+        if (personaSeleccionada == null && dni.length() != 8) {
             mostrarErrorFormulario("El DNI debe tener exactamente 8 dígitos.");
             return;
         }
@@ -168,7 +177,7 @@ public class PersonaController {
                 Persona creada = personaService.crearPersona(nombre, dni, telefono, email);
                 recargarTabla();
                 limpiarFormulario();
-                mostrarExito("Persona registrada correctamente (ID #" + creada.getId() + ").");
+                mostrarExito("Persona registrada correctamente (n.º " + creada.getId() + ").");
             } else {
                 Persona actualizada = personaService.actualizarPersona(
                         personaSeleccionada.getId(), nombre, telefono, email
@@ -184,16 +193,11 @@ public class PersonaController {
         }
     }
 
-    @FXML
-    public void eliminarPersona() {
-        if (personaSeleccionada == null) {
-            return;
-        }
-
+    private void eliminarPersona(Persona persona) {
         Alert confirmacion = new Alert(Alert.AlertType.CONFIRMATION);
         confirmacion.setTitle("Confirmar eliminación");
-        confirmacion.setHeaderText("¿Eliminar a " + personaSeleccionada.getNombreCompleto() + "?");
-        confirmacion.setContentText("DNI: " + personaSeleccionada.getDni() + ". Esta acción no se puede deshacer.");
+        confirmacion.setHeaderText("¿Eliminar a " + persona.getNombreCompleto() + "?");
+        confirmacion.setContentText("DNI: " + persona.getDni() + ". Esta acción no se puede deshacer.");
 
         Optional<ButtonType> respuesta = confirmacion.showAndWait();
         if (respuesta.isEmpty() || respuesta.get() != ButtonType.OK) {
@@ -201,9 +205,11 @@ public class PersonaController {
         }
 
         try {
-            personaService.eliminarPersona(personaSeleccionada.getId());
+            personaService.eliminarPersona(persona.getId());
             recargarTabla();
-            limpiarFormulario();
+            if (personaSeleccionada != null && persona.getId().equals(personaSeleccionada.getId())) {
+                limpiarFormulario();
+            }
             mostrarExito("Persona eliminada correctamente.");
         } catch (IllegalStateException | NoSuchElementException ex) {
             mostrarErrorFormulario(ex.getMessage());
@@ -223,7 +229,6 @@ public class PersonaController {
 
         lblModoFormulario.setText("Nueva persona");
         btnGuardar.setText("Registrar");
-        btnEliminar.setDisable(true);
         tablaPersonas.getSelectionModel().clearSelection();
     }
 

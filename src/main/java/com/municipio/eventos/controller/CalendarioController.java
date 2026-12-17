@@ -14,6 +14,7 @@ import javafx.collections.FXCollections;
 import javafx.collections.ObservableList;
 import javafx.collections.transformation.FilteredList;
 import javafx.fxml.FXML;
+import javafx.scene.layout.FlowPane;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
@@ -35,6 +36,7 @@ import java.time.format.TextStyle;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
+import java.util.function.Consumer;
 
 public class CalendarioController {
 
@@ -76,6 +78,8 @@ public class CalendarioController {
 
     // Tabla de agenda
     @FXML
+    private FlowPane controlesPaginacion;
+    @FXML
     private TableView<Evento> tablaCalendario;
     @FXML
     private TableColumn<Evento, String> colFecha;
@@ -95,9 +99,17 @@ public class CalendarioController {
     private final EventoService eventoService = new EventoService();
     private final ObservableList<Evento> listaEventosPeriodo = FXCollections.observableArrayList();
     private FilteredList<Evento> listaFiltrada;
+    private TablaPaginada<Evento> paginacion;
+    private Consumer<Evento> editarEvento;
+
+    void configurarEdicion(Consumer<Evento> editarEvento) {
+        this.editarEvento = editarEvento;
+    }
 
     @FXML
     public void initialize() {
+        TextoVista.presentarFecha(dpDesde);
+        TextoVista.presentarFecha(dpHasta);
         configurarControlesPeriodo();
         configurarFiltrosSecundarios();
         configurarTabla();
@@ -174,10 +186,11 @@ public class CalendarioController {
         }
         cmbFiltroEstado.setItems(estados);
         cmbFiltroEstado.getSelectionModel().selectFirst();
+        TextoVista.presentarOpciones(cmbFiltroEstado);
 
-        cmbFiltroTipo.valueProperty().addListener((obs, v, n) -> aplicarFiltrosSecundarios());
-        cmbFiltroEstado.valueProperty().addListener((obs, v, n) -> aplicarFiltrosSecundarios());
-        txtBuscar.textProperty().addListener((obs, v, n) -> aplicarFiltrosSecundarios());
+        cmbFiltroTipo.valueProperty().addListener((obs, v, n) -> filtrarDesdePrimeraPagina());
+        cmbFiltroEstado.valueProperty().addListener((obs, v, n) -> filtrarDesdePrimeraPagina());
+        txtBuscar.textProperty().addListener((obs, v, n) -> filtrarDesdePrimeraPagina());
     }
 
     private void configurarTabla() {
@@ -201,13 +214,19 @@ public class CalendarioController {
         });
         colNombre.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getNombre()));
         colTipo.setCellValueFactory(cell -> new SimpleStringProperty(obtenerNombreTipo(cell.getValue())));
-        colEstado.setCellValueFactory(cell -> new SimpleStringProperty(cell.getValue().getEstado().name()));
+        colEstado.setCellValueFactory(cell -> new SimpleStringProperty(TextoVista.etiqueta(cell.getValue().getEstado())));
+        colFecha.setComparator(Comparator.comparing(fecha -> LocalDate.parse(fecha, FORMATO_FECHA)));
         colInscritos.setCellValueFactory(cell ->
                 new SimpleIntegerProperty(cell.getValue().obtenerParticipantes().size()));
         colDetalle.setCellValueFactory(cell -> new SimpleStringProperty(obtenerResumenEspecifico(cell.getValue())));
 
         listaFiltrada = new FilteredList<>(listaEventosPeriodo, e -> true);
-        tablaCalendario.setItems(listaFiltrada);
+        paginacion = new TablaPaginada<>(tablaCalendario, listaFiltrada, controlesPaginacion);
+        paginacion.agregarAcciones(evento -> {
+            if (editarEvento != null) {
+                editarEvento.accept(evento);
+            }
+        }, this::eliminarEvento, null);
     }
 
     @FXML
@@ -238,8 +257,8 @@ public class CalendarioController {
                 resultados = eventoService.listarEntreFechas(inicio, fin);
             }
 
-            resultados.sort(Comparator.comparing(Evento::getFechaInicio));
-            listaEventosPeriodo.setAll(resultados);
+            listaEventosPeriodo.setAll(resultados.stream()
+                    .sorted(Comparator.comparing(Evento::getFechaInicio)).toList());
             aplicarFiltrosSecundarios();
         } catch (IllegalArgumentException ex) {
             mostrarError(ex.getMessage());
@@ -257,6 +276,25 @@ public class CalendarioController {
         dpDesde.setValue(hoy.withDayOfMonth(1));
         dpHasta.setValue(hoy.withDayOfMonth(hoy.lengthOfMonth()));
         consultarAgenda();
+    }
+
+    private void eliminarEvento(Evento evento) {
+        try {
+            if (EventoController.confirmarYEliminar(eventoService, List.of(evento))) {
+                consultarAgenda();
+                if (lblMensajeEstado.getText().isEmpty()) {
+                    lblMensajeEstado.getStyleClass().add("msg-ok");
+                    lblMensajeEstado.setText("Evento eliminado correctamente.");
+                }
+            }
+        } catch (RuntimeException ex) {
+            mostrarError("No se pudo eliminar el evento: " + ex.getMessage());
+        }
+    }
+
+    private void filtrarDesdePrimeraPagina() {
+        aplicarFiltrosSecundarios();
+        paginacion.primeraPagina();
     }
 
     private void aplicarFiltrosSecundarios() {
@@ -311,10 +349,10 @@ public class CalendarioController {
 
     private String obtenerResumenEspecifico(Evento evento) {
         return switch (evento) {
-            case Feria f -> f.getCantidadStands() + " stands (" + f.getTipoEspacio() + ")";
-            case Concierto c -> "Entrada " + c.getTipoEntrada();
-            case Exposicion e -> "Arte: " + e.getTipoArte();
-            case Taller t -> "Modalidad " + t.getModalidad();
+            case Feria f -> f.getCantidadStands() + " stands · " + TextoVista.etiqueta(f.getTipoEspacio());
+            case Concierto c -> "Entrada " + TextoVista.etiqueta(c.getTipoEntrada()).toLowerCase();
+            case Exposicion e -> "Arte: " + TextoVista.etiqueta(e.getTipoArte());
+            case Taller t -> TextoVista.etiqueta(t.getModalidad());
             case CicloCine cc -> Boolean.TRUE.equals(cc.getTieneCharlaPosterior())
                     ? "Con charla posterior" : "Sin charla posterior";
             default -> "";

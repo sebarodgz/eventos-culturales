@@ -20,7 +20,7 @@ public class Main extends Application {
     @Override
     public void start(Stage stage) throws IOException {
         FXMLLoader loader = new FXMLLoader(
-                Objects.requireNonNull(getClass().getResource("/fxml/main.fxml"), "No se encontró /fxml/main.fxml")
+                Objects.requireNonNull(getClass().getResource("/fxml/Main.fxml"), "No se encontró /fxml/Main.fxml")
         );
         Parent root = loader.load();
 
